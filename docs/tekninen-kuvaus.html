@@ -82,7 +82,7 @@ Kaikki kerrokset käyttävät samaa tekstipohjaista komentoprotokollaa.</p>
 <div class="flow">
 <span class="node">Selain</span>            <span class="arrow">  (control-panel.html @ localhost:3000)</span>
   <span class="arrow">↕</span> <span class="proto">WebSocket  ws://localhost:3000</span>
-<span class="node">Proxy</span>     <span class="arrow">  (zobcore-proxy.js)</span>
+<span class="node">Serveri</span>   <span class="arrow">  (server.js)</span>
   <span class="arrow">↕</span> <span class="proto">TCP socket  192.168.4.1:9000</span>
 <span class="node">ESP8266 (ESP-01)</span>  <span class="arrow">  (esp/zobcore-esp.ino, WiFi AP)</span>
   <span class="arrow">↕</span> <span class="proto">Serial UART 115200 baud  +  SparkFun Logic Level Converter</span>
@@ -149,7 +149,7 @@ esp_rtt     = PONG ESP     saapumisaika − lähetysaika
 arduino_rtt = PONG ARDUINO saapumisaika − lähetysaika
 
 <span class="comment"># Per-hyppy (approksimatiivinen):</span>
-Proxy-hyppy   = proxy_rtt
+Server-hyppy  = proxy_rtt
 ESP-hyppy     = esp_rtt − proxy_rtt
 Arduino-hyppy = arduino_rtt − esp_rtt</pre>
 
@@ -332,7 +332,7 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
   <li>Jos proxy ei saa TCP-yhteyttä: varmista ESP:n virransyöttö (VCC ja CH_PD)</li>
 </ol>
 
-<h3>PROXY ✅ mutta ESP ❌</h3>
+<h3>SERVER ✅ mutta ESP ❌</h3>
 <ol>
   <li>ESP ei vastaa TCP:hen — tarkista WiFi-yhteys ja ESP:n virta</li>
   <li>Kokeile pingata: <code>ping 192.168.4.1</code> terminaalissa</li>
