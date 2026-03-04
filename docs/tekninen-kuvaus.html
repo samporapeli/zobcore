@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zobcore — Tekninen kuvaus</title>
+<style>
+:root {
+  --bg:      #f8f7f4;
+  --surface: #ffffff;
+  --border:  #ddd;
+  --text:    #1a1a1a;
+  --muted:   #666;
+  --accent:  #c01830;
+  --code-bg: #1e1e2a;
+  --code-fg: #c8c8d8;
+  --mono: 'SF Mono', 'Cascadia Code', 'Fira Mono', 'DejaVu Sans Mono', monospace;
+  --sans: 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.7;
+  padding: 0 0 60px 0;
+}
+header {
+  background: #0a0a0c;
+  color: #c8c8d8;
+  padding: 28px 48px;
+  border-bottom: 3px solid var(--accent);
+}
+.header-title { font-size: 28px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--accent); }
+.header-sub   { font-family: var(--mono); font-size: 11px; color: #555568; letter-spacing: 2px; margin-top: 4px; }
+.header-back  { font-family: var(--mono); font-size: 11px; color: #555568; text-decoration: none; margin-top: 12px; display: inline-block; letter-spacing: 1px; }
+.header-back:hover { color: var(--accent); }
+main { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
+h2 { font-size: 20px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); margin: 48px 0 16px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+h3 { font-size: 15px; font-weight: 700; margin: 24px 0 8px 0; text-transform: uppercase; letter-spacing: 1px; color: #333; }
+p  { margin: 0 0 12px 0; }
+ul, ol { margin: 0 0 12px 24px; }
+li { margin-bottom: 4px; }
+code { font-family: var(--mono); font-size: 13px; background: #eee; padding: 1px 5px; border-radius: 3px; }
+pre {
+  background: var(--code-bg); color: var(--code-fg);
+  font-family: var(--mono); font-size: 13px; line-height: 1.6;
+  padding: 18px 20px; border-radius: 4px; overflow-x: auto; margin: 12px 0 20px 0;
+}
+pre .comment { color: #555568; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0 20px 0; font-size: 14px; }
+th { background: #eee; text-align: left; padding: 8px 12px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; border: 1px solid var(--border); }
+td { padding: 8px 12px; border: 1px solid var(--border); vertical-align: top; }
+td code { background: #f0f0f0; }
+tr:nth-child(even) td { background: #fafafa; }
+.flow { background: var(--code-bg); color: var(--code-fg); font-family: var(--mono); font-size: 13px; padding: 20px 24px; border-radius: 4px; margin: 12px 0 20px 0; line-height: 2; }
+.flow .node  { color: #80a8ff; font-weight: bold; }
+.flow .arrow { color: #555568; }
+.flow .proto { color: #80d0a0; font-size: 11px; }
+.warn { background: #fff8e6; border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0 20px 0; font-size: 14px; }
+.note { background: #f0f4ff; border-left: 3px solid #4060c0; padding: 10px 14px; margin: 12px 0 20px 0; font-size: 14px; }
+.wiring-table td:first-child { font-family: var(--mono); font-size: 13px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Zobcore</div>
+  <div class="header-sub">TEKNINEN KUVAUS &nbsp;//&nbsp; TEKNOVERKA CORPORATION</div>
+  <a class="header-back" href="../control-panel.html">← Takaisin ohjausnäkymään</a>
+</header>
+
+<main>
+
+<h2>Järjestelmän yleiskuvaus</h2>
+
+<p>Zobcore on Zobin sydämen LED-ohjausjärjestelmä. Ohjausviesti kulkee
+neljän kerroksen läpi: selain → Proxy → ESP8266 → Arduino.
+Kaikki kerrokset käyttävät samaa tekstipohjaista komentoprotokollaa.</p>
+
+<div class="flow">
+<span class="node">Selain</span>            <span class="arrow">  (control-panel.html @ localhost:3000)</span>
+  <span class="arrow">↕</span> <span class="proto">WebSocket  ws://localhost:3000</span>
+<span class="node">Proxy</span>     <span class="arrow">  (zobcore-proxy.js)</span>
+  <span class="arrow">↕</span> <span class="proto">TCP socket  192.168.4.1:9000</span>
+<span class="node">ESP8266 (ESP-01)</span>  <span class="arrow">  (esp/zobcore-esp.ino, WiFi AP)</span>
+  <span class="arrow">↕</span> <span class="proto">Serial UART 115200 baud  +  SparkFun Logic Level Converter</span>
+<span class="node">Arduino Micro</span>     <span class="arrow">  (arduino/zobcore-arduino.ino)</span>
+  <span class="arrow">↕</span> <span class="proto">PWM analogWrite (pins 3, 5, 6)</span>
+<span class="node">SparkFun PicoBuck</span> <span class="arrow">  (LED driver, constant current)</span>
+  <span class="arrow">↓</span>
+<span class="node">RGB LEDit</span>         <span class="arrow">  (max 3 kpl)</span>
+</div>
+
+<h2>Verkko ja yhteydet</h2>
+
+<h3>WiFi</h3>
+<p>ESP8266 toimii <strong>access pointina</strong> (AP-moodi) — ei tarvitse ulkoista reititintä tai internetyhteyttä. Ohjauslaptop yhdistää suoraan ESP:n verkkoon.</p>
+
+<table>
+  <tr><th>Asetus</th><th>Arvo</th></tr>
+  <tr><td>SSID</td><td><code>Zobcore</code></td></tr>
+  <tr><td>Salasana</td><td><code>Uusipiha</code></td></tr>
+  <tr><td>ESP:n IP</td><td><code>192.168.4.1</code></td></tr>
+  <tr><td>TCP-portti</td><td><code>9000</code></td></tr>
+</table>
+
+<h3>Serveri</h3>
+<p>Serveri käynnistyy ohjauslaptopilla. Se palvelee <code>control-panel.html</code>-tiedoston selaimelle HTTP:llä, pitää WebSocket-yhteyden auki selaimeen ja TCP-yhteyden auki ESP:hen. Yhteyden katketessa serveri yrittää uudelleen automaattisesti (1s → 2s → 4s → max 5s välein). Selain avautuu automaattisesti käynnistyksen yhteydessä.</p>
+
+<pre>cd zobcore
+npm install
+npm start
+<span class="comment"># Selain avautuu automaattisesti: http://localhost:3000</span></pre>
+
+<h2>Komentoprotokolla</h2>
+
+<p>Kaikki viestit ovat <strong>ASCII-tekstiä, rivinvaihtoon (\n) päättyviä</strong>. Jokainen kerros välittää komennot eteenpäin sellaisenaan, ellei komento ole osoitettu juuri sille kerrokselle.</p>
+
+<h3>LED-komennot</h3>
+<table>
+  <tr><th>Komento</th><th>Kuvaus</th></tr>
+  <tr><td><code>PAEAELLE &lt;ms&gt;</code></td><td>Häivytys sisään, kesto millisekunneissa</td></tr>
+  <tr><td><code>POIS &lt;ms&gt;</code></td><td>Häivytys ulos, kesto millisekunneissa</td></tr>
+  <tr><td><code>BLACKOUT</code></td><td>Välitön sammutus, ohittaa häivytysasetuksen</td></tr>
+  <tr><td><code>VAERI &lt;r&gt;,&lt;g&gt;,&lt;b&gt; &lt;ms&gt;</code></td><td>Aseta pääväri. Jos sydän on päällä, häivyttää väriin.</td></tr>
+  <tr><td><code>VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;</code></td><td>Aseta toisioväri, aktivoi syketila. Jos sama kuin pääväri, yksivärinen syke.</td></tr>
+  <tr><td><code>VAERI2 EI</code></td><td>Poista toisioväri, palaa staattiseen tilaan.</td></tr>
+  <tr><td><code>KIRKKAUS &lt;0-255&gt;</code></td><td>Aseta kirkkaus (gamma-korjattu)</td></tr>
+  <tr><td><code>SYKAEHDYS &lt;ms&gt;</code></td><td>Yksittäinen sykähdys. Jos OFF: välähtää väriin ja takaisin. Jos ON: välähtää mustaan ja takaisin.</td></tr>
+  <tr><td><code>TEMPO &lt;bpm&gt;</code></td><td>Aseta syketaajuus lyöntiä per minuutti</td></tr>
+</table>
+
+<h3>PING/PONG — yhteyden testaus</h3>
+<p>Selain lähettää kolme PING-viestiä sekunnin välein. Jokainen kerros vastaa omaan viestiinsä ja välittää muut eteenpäin. Unix-aikaleima (ms) lähetetään mukana viiveen laskentaa varten.</p>
+
+<table>
+  <tr><th>Pyyntö</th><th>Vastaa</th><th>Välittää</th></tr>
+  <tr><td><code>PING PROXY &lt;ts&gt;</code></td><td><code>PONG PROXY &lt;ts&gt;</code></td><td>Ei</td></tr>
+  <tr><td><code>PING ESP &lt;ts&gt;</code></td><td><code>PONG ESP &lt;ts&gt;</code></td><td>Ei</td></tr>
+  <tr><td><code>PING ARDUINO &lt;ts&gt;</code></td><td><code>PONG ARDUINO &lt;ts&gt;</code></td><td>Ei</td></tr>
+</table>
+
+<h3>Viiveenlaskenta</h3>
+<pre><span class="comment"># Kokonaisviive per solmu (edestakaisin, RTT):</span>
+proxy_rtt   = PONG PROXY   saapumisaika − lähetysaika
+esp_rtt     = PONG ESP     saapumisaika − lähetysaika
+arduino_rtt = PONG ARDUINO saapumisaika − lähetysaika
+
+<span class="comment"># Per-hyppy (approksimatiivinen):</span>
+Proxy-hyppy   = proxy_rtt
+ESP-hyppy     = esp_rtt − proxy_rtt
+Arduino-hyppy = arduino_rtt − esp_rtt</pre>
+
+<h2>Sydämen syke-animaatio</h2>
+
+<p>Syke imitoi oikeaa sydämenlyöntiä: <strong>lub-dub</strong>, kaksi nopeaa pulssia per sykli.</p>
+
+<table>
+  <tr><th>Vaihe</th><th>Osuus syklistä</th><th>Väri</th><th>Kirkkaus</th></tr>
+  <tr><td>Lub (1. isku)</td><td>0–15 %</td><td>Toisioväri (tai pääväri)</td><td>70 % huippu, pehmeä</td></tr>
+  <tr><td>Tauko</td><td>15–20 %</td><td>—</td><td>0</td></tr>
+  <tr><td>Dub (2. isku)</td><td>20–45 %</td><td>Pääväri</td><td>100 % huippu, terävä</td></tr>
+  <tr><td>Hiljaisuus</td><td>45–100 %</td><td>—</td><td>0</td></tr>
+</table>
+
+<p>Kirkkaussiirtymät käyttävät gamma-korjausta ja pehmennettyä käyrää — ei koskaan lineaarista.</p>
+
+<h2>VALMISTELE-toiminto</h2>
+
+<p>Koska järjestelmä on fire-and-forget eikä lue tilaa takaisin Arduinolta,
+<strong>VALMISTELE</strong> synkronoi ohjausnäkymän modifier-tilan Arduinolle ennen kohtausta.</p>
+
+<p>VALMISTELE lähettää komennot järjestyksessä:</p>
+<pre>PING ARDUINO &lt;ts1&gt;       <span class="comment"># ping ennen — varmistaa yhteyden ja mittaa RTT</span>
+KIRKKAUS &lt;arvo&gt;
+TEMPO &lt;bpm&gt;
+VAERI &lt;r&gt;,&lt;g&gt;,&lt;b&gt; 0
+VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;  <span class="comment"># tai VAERI2 EI</span>
+PING ARDUINO &lt;ts2&gt;       <span class="comment"># ping jälkeen — toimii implisiittisenä kuittauksena</span></pre>
+
+<p>Ohjausnäkymä näyttää valmistelun jälkeen:</p>
+<ul>
+  <li>Keskimääräinen RTT (kahden pingin keskiarvo)</li>
+  <li>Valmistelun kokonaiskesto</li>
+  <li>Viimeksi valmisteltu X sitten</li>
+  <li>Vastaamattomien pingien määrä valmistelun jälkeen</li>
+  <li>Jos Arduino on ollut tavoittamattomissa valmistelun jälkeen, näytetään varoitus</li>
+</ul>
+
+<div class="note">
+  <strong>Milloin valmistella:</strong> Heti kun Arduino näkyy ✅ ohjausnäkymässä — 
+  eli heti käynnistyksen jälkeen. VALMISTELE voidaan ajaa turvallisesti milloin tahansa 
+  kun sydän ei ole päällä (POIS-tilassa). Se ei sytytä LEDejä.
+  Aja uudelleen aina jos olet muuttanut väriä, kirkkautta tai tempoa ennen kohtausta.
+</div>
+
+<h2>Virransyöttö</h2>
+
+<p>Järjestelmä käyttää 9V paristoa virtalähteenä. Eri komponentit vaativat eri jännitteet:</p>
+
+<table>
+  <tr><th>Komponentti</th><th>Käyttöjännite</th><th>Virransyöttö</th></tr>
+  <tr><td>Arduino Micro</td><td>5V (7–12V VIN)</td><td>Suoraan 9V paristosta VIN-pinniin. Sisäinen regu hoitaa 5V:n.</td></tr>
+  <tr><td>ESP-01</td><td>3.3V</td><td>Arduinon 3.3V-pinnistä. Riittää normaalikäytössä — jos epävarma, lisää AMS1117-3.3.</td></tr>
+  <tr><td>SparkFun PicoBuck</td><td>6–36V</td><td>Suoraan 9V paristosta. PicoBuck on erillinen LED-ajuri, ei tarvitse regulointia.</td></tr>
+  <tr><td>RGB LEDit</td><td>—</td><td>PicoBuckin kautta, vakiovirta-ohjattu.</td></tr>
+</table>
+
+<div class="warn">
+  <strong>ESP-01 ja virta:</strong> ESP-01 voi piikittää jopa 300mA WiFi-lähetyksen aikana.
+  Arduinon 3.3V-pinni (100mA max) saattaa olla rajalla. Käytännössä toimii,
+  mutta jos ESP käyttäytyy epävakaasti, lisää erillinen AMS1117-3.3 regulaattori
+  5V-kiskolta ESP:n VCC:lle.
+</div>
+
+<h3>Virransyöttökaavio</h3>
+<pre>9V paristo
+  ├── VIN (Arduino Micro)
+  │     └── sisäinen regu → 5V (logiikka)
+  │           └── 3.3V-pinni → ESP-01 VCC
+  │
+  └── VIN+ (SparkFun PicoBuck)
+        └── PWM-ohjaus Arduinon pinnistä → RGB LEDit</pre>
+
+<h2>Fyysinen kytkentä</h2>
+
+<div class="warn">
+  <strong>ESP-01 ja sarjaportti:</strong> ESP-01:llä on vain yksi UART (TX/RX).
+  Sitä käytetään sekä ohjelmoinnissa (USB-adapterin kautta) että Arduino-kommunikaatiossa.
+  <strong>Älä kytke USB-adapteria ja Arduino-johtoa samanaikaisesti.</strong>
+</div>
+
+<h3>SparkFun Logic Level Converter (LLC)</h3>
+<p>Arduino Micro toimii 5V logiikalla, ESP-01 3.3V logiikalla.
+LLC muuntaa jännitteen TX-linjalla (5V → 3.3V) ettei ESP vahingoitu.
+RX-suunta (3.3V → 5V) toimii ilman muunnostakin, mutta LLC kannattaa
+laittaa molemmille kanaville selkeyden ja turvallisuuden vuoksi.</p>
+
+<table class="wiring-table">
+  <tr><th>LLC-pinni</th><th>Kytketään</th><th>Kuvaus</th></tr>
+  <tr><td>HV</td><td>Arduino 5V</td><td>Korkean puolen käyttöjännite</td></tr>
+  <tr><td>LV</td><td>ESP-01 3.3V</td><td>Matalan puolen käyttöjännite</td></tr>
+  <tr><td>GND</td><td>GND (yhteinen)</td><td>Yhteinen maa — molemmat puolet</td></tr>
+  <tr><td>HV1 (TX)</td><td>Arduino pin 1 (TX1)</td><td>Arduino lähettää → ESP vastaanottaa</td></tr>
+  <tr><td>LV1 (TX)</td><td>ESP-01 RX</td><td>Muunnettu 3.3V signaali ESP:lle</td></tr>
+  <tr><td>LV2 (RX)</td><td>ESP-01 TX</td><td>ESP lähettää</td></tr>
+  <tr><td>HV2 (RX)</td><td>Arduino pin 0 (RX1)</td><td>Arduino vastaanottaa</td></tr>
+</table>
+
+<h3>ESP-01 kytkentä</h3>
+<table class="wiring-table">
+  <tr><th>ESP-01 pinni</th><th>Kytketään</th><th>Kuvaus</th></tr>
+  <tr><td>VCC</td><td>Arduino 3.3V</td><td>Käyttöjännite — EI 5V</td></tr>
+  <tr><td>GND</td><td>GND</td><td>Yhteinen maa</td></tr>
+  <tr><td>CH_PD (EN)</td><td>3.3V</td><td>Pidettävä HIGH — muuten ESP ei käynnisty</td></tr>
+  <tr><td>TX</td><td>LLC LV2</td><td>ESP lähettää → LLC → Arduino RX1</td></tr>
+  <tr><td>RX</td><td>LLC LV1</td><td>Arduino TX1 → LLC → ESP vastaanottaa</td></tr>
+  <tr><td>GPIO0</td><td>Irti</td><td>Irti = normaalikäynnistys. GND = ohjelmointitila.</td></tr>
+  <tr><td>GPIO2</td><td>Irti</td><td>Jätä irti</td></tr>
+  <tr><td>RST</td><td>Irti</td><td>Irti tai painike GND:hen resetointia varten</td></tr>
+</table>
+
+<h3>SparkFun PicoBuck kytkentä</h3>
+<p>PicoBuck on vakiovirta-LED-ajuri. Se ottaa korkeajännitteen (9V) suoraan paristolta
+ja PWM-ohjaussignaalin Arduinolta. Arduinon PWM-pinnit toimivat 5V logiikalla ja
+PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
+
+<table class="wiring-table">
+  <tr><th>PicoBuck-pinni</th><th>Kytketään</th><th>Kuvaus</th></tr>
+  <tr><td>VIN+</td><td>9V paristo +</td><td>Teho LEDeille</td></tr>
+  <tr><td>VIN−</td><td>GND</td><td>Yhteinen maa</td></tr>
+  <tr><td>PWM0</td><td>Arduino pin 3</td><td>Punainen kanava (PWM)</td></tr>
+  <tr><td>PWM1</td><td>Arduino pin 5</td><td>Vihreä kanava (PWM)</td></tr>
+  <tr><td>PWM2</td><td>Arduino pin 6</td><td>Sininen kanava (PWM)</td></tr>
+  <tr><td>OUT0+/OUT0−</td><td>LED R anodi/katodi</td><td>Punainen LED</td></tr>
+  <tr><td>OUT1+/OUT1−</td><td>LED G anodi/katodi</td><td>Vihreä LED</td></tr>
+  <tr><td>OUT2+/OUT2−</td><td>LED B anodi/katodi</td><td>Sininen LED</td></tr>
+</table>
+
+<div class="note">
+  <strong>PicoBuck virta:</strong> PicoBuck on vakiovirta-ajuri — se ei tarvitse
+  sarjavastuksia LEDeille. Virta asetetaan trim-potentiometrillä tai
+  resistorilla per kanava. Tarkista SparkFun PicoBuck -datalehdestä oikea
+  resistoriarvo käyttämillesi LEDeille.
+</div>
+
+<h3>Täydellinen kytkentäkaavio</h3>
+<pre>9V paristo
+  ├─── Arduino Micro VIN
+  │      ├── (sisäinen regu) → 5V-kisko
+  │      │     ├── 3.3V-pinni → ESP-01 VCC
+  │      │     │                ESP-01 CH_PD
+  │      │     ├── LLC HV
+  │      │     └── (logiikkajännite muualle)
+  │      ├── GND ─────────────────────────── yhteinen maa kaikille
+  │      │
+  │      │   Serial1 TX (pin 1) → LLC HV1
+  │      │                        LLC LV1 → ESP-01 RX
+  │      │   Serial1 RX (pin 0) ← LLC HV2
+  │      │                        LLC LV2 ← ESP-01 TX
+  │      │
+  │      │   pin 3 (PWM) ──────────────────→ PicoBuck PWM0
+  │      │   pin 5 (PWM) ──────────────────→ PicoBuck PWM1
+  │      │   pin 6 (PWM) ──────────────────→ PicoBuck PWM2
+  │
+  └─── PicoBuck VIN+
+         ├── OUT0 → LED R
+         ├── OUT1 → LED G
+         └── OUT2 → LED B</pre>
+
+<h2>Tiedostorakenne</h2>
+<pre>zobcore/
+├── server.js                 <span class="comment"># Serveri — npm start</span>
+├── package.json
+├── control-panel.html        <span class="comment"># Ohjausnäkymä</span>
+├── docs/
+│   └── tekninen-kuvaus.html  <span class="comment"># Tämä tiedosto</span>
+├── arduino/
+│   └── zobcore-arduino.ino   <span class="comment"># Arduino-sketch</span>
+└── esp/
+    └── zobcore-esp.ino       <span class="comment"># ESP8266-sketch</span></pre>
+
+<h2>Vianmääritys</h2>
+
+<h3>Selain näyttää "EI YHTEYTTÄ"</h3>
+<ol>
+  <li>Tarkista että laptop on yhdistettynä WiFi-verkkoon <code>Zobcore</code></li>
+  <li>Tarkista että <code>npm start</code> pyörii terminaalissa</li>
+  <li>Tarkista terminaalilogi — näkyykö "Connected to ESP"?</li>
+  <li>Jos proxy ei saa TCP-yhteyttä: varmista ESP:n virransyöttö (VCC ja CH_PD)</li>
+</ol>
+
+<h3>PROXY ✅ mutta ESP ❌</h3>
+<ol>
+  <li>ESP ei vastaa TCP:hen — tarkista WiFi-yhteys ja ESP:n virta</li>
+  <li>Kokeile pingata: <code>ping 192.168.4.1</code> terminaalissa</li>
+  <li>ESP saattaa olla jumissa — katkaise ja palauta virta</li>
+</ol>
+
+<h3>ESP ✅ mutta ARDUINO ❌</h3>
+<ol>
+  <li>Tarkista TX/RX-johdot LLC:n kautta (TX→RX, RX→TX, ristiin)</li>
+  <li>Tarkista LLC:n HV/LV-jännitteet (5V ja 3.3V)</li>
+  <li>Tarkista yhteinen GND kaikkien komponenttien välillä</li>
+  <li>Varmista baudinopeudet: ESP <code>Serial.begin(115200)</code> = Arduino <code>Serial1.begin(115200)</code></li>
+</ol>
+
+<h3>LEDit eivät toimi</h3>
+<ol>
+  <li>Tarkista PicoBuck VIN+ (9V) ja GND</li>
+  <li>Tarkista PWM-johtojen kytkentä (Arduino pinnit 3, 5, 6 → PicoBuck PWM0/1/2)</li>
+  <li>Avaa Arduino IDE:n sarjamonitori (9600 baud) — näkyykö <code>CMD: PAEAELLE ...</code> kun painat PÄÄLLE?</li>
+  <li>Tarkista PicoBuck virta-asetus (trim-potentiometri tai resistori)</li>
+</ol>
+
+<h3>ESP käyttäytyy epävakaasti tai resetoituu</h3>
+<ol>
+  <li>Todennäköisesti virransyöttöongelma — ESP piikittää 300mA WiFi-lähetyksissä</li>
+  <li>Lisää 100µF kondensaattori ESP:n VCC:n ja GND:n väliin</li>
+  <li>Jos ongelma jatkuu: lisää erillinen AMS1117-3.3 regulaattori 5V-kiskolta ESP:n VCC:lle</li>
+</ol>
+
+<h2>Sarjanopeudet</h2>
+<table>
+  <tr><th>Yhteys</th><th>Nopeus</th><th>Huomio</th></tr>
+  <tr><td>Arduino USB (debug)</td><td>9600</td><td>Serial — vain kehityskäyttöön</td></tr>
+  <tr><td>Arduino ↔ ESP (Serial1)</td><td>115200</td><td>Täsmättävä ESP:n kanssa</td></tr>
+  <tr><td>ESP ohjelmointi</td><td>115200</td><td>Sama UART kuin Arduino-kommunikaatio</td></tr>
+</table>
+
+<h2>Versiotiedot</h2>
+<table>
+  <tr><th>Komponentti</th><th>Versio / malli</th></tr>
+  <tr><td>Zobcore</td><td>1.0</td></tr>
+  <tr><td>Node.js</td><td>18+ suositeltu</td></tr>
+  <tr><td>ws (npm)</td><td>^8.18.0</td></tr>
+  <tr><td>Arduino IDE</td><td>2.x</td></tr>
+  <tr><td>ESP8266 Arduino core</td><td>3.x</td></tr>
+  <tr><td>LED-ajuri</td><td>SparkFun PicoBuck (DEV-13705)</td></tr>
+  <tr><td>Logiikkamuunnin</td><td>SparkFun Logic Level Converter (BOB-12009)</td></tr>
+</table>
+
+</main>
+</body>
+</html>

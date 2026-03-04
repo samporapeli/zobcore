@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZobCore</title>
+<style>
+:root {
+  --bg:      #0a0a0c;
+  --surface: #111116;
+  --border:  #1e1e2a;
+  --dim:     #2a2a3a;
+  --text:    #c8c8d8;
+  --muted:   #505060;
+  --accent:  #e02040;
+  --accent2: #ff5070;
+  --green:   #20c060;
+  --amber:   #d08020;
+  --red:     #e02040;
+  --mono: 'SF Mono', 'Cascadia Code', 'Fira Mono', 'DejaVu Sans Mono', monospace;
+  --sans: 'Impact', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-weight: 300;
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+}
+/* Header */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 20px; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0; gap: 12px;
+}
+.logo { display: flex; align-items: baseline; gap: 10px; }
+.logo-name { font-weight: 700; font-size: 20px; letter-spacing: 5px; color: var(--accent); text-transform: uppercase; }
+.logo-sub  { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; }
+#banner {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
+  padding: 5px 14px; border-radius: 3px; border: 1px solid var(--border);
+  transition: all 0.4s; margin-left: auto;
+}
+#banner.ok     { color: var(--green); border-color: var(--green); background: #051208; }
+#banner.warn   { color: var(--amber); border-color: var(--amber); background: #120d02; }
+#banner.error  { color: var(--red);   border-color: var(--red);   background: #120205; }
+#banner.init   { color: var(--muted); border-color: var(--border); }
+#kbd-indicator {
+  font-family: var(--mono); font-size: 9px; color: var(--muted);
+  padding: 4px 8px; border: 1px solid var(--border); border-radius: 3px;
+  letter-spacing: 1px; transition: all 0.15s; user-select: none;
+}
+#kbd-indicator.active { color: var(--green); border-color: var(--green); }
+/* Hint bar */
+#hint-bar {
+  flex-shrink: 0; transition: max-height 0.5s, opacity 0.5s;
+  max-height: 50px; overflow: hidden;
+}
+#hint-bar.hidden { max-height: 0; opacity: 0; }
+#hint-server { background: #0a0c10; border-bottom: 1px solid #1a1e2a; padding: 7px 20px; display: flex; align-items: center; }
+#hint-wifi   { background: #100e06; border-bottom: 1px solid #2a2208; padding: 7px 20px; display: flex; align-items: center; gap: 24px; }
+#hint-server.hidden, #hint-wifi.hidden { display: none; }
+.wifi-item { display: flex; align-items: center; gap: 7px; }
+.wifi-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; color: var(--amber); text-transform: uppercase; }
+.wifi-val { font-family: var(--mono); font-size: 13px; color: #c8a840; letter-spacing: 1px; }
+.wifi-note { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-left: auto; }
+.server-note { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.server-note code { background: #1a1d24; color: #80a8ff; padding: 1px 6px; border-radius: 3px; }
+/* Main */
+main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
+/* Left: Controls */
+.controls {
+  padding: 18px 20px; border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 18px; overflow-y: auto;
+}
+.section-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 3px;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 8px;
+}
+/* Cue buttons */
+.cue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cue-btn {
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  font-family: var(--sans); font-weight: 600; font-size: 18px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 20px 8px 14px; border-radius: 4px;
+  cursor: pointer; transition: all 0.08s; display: flex; flex-direction: column;
+  align-items: center; gap: 5px; user-select: none;
+}
+.cue-btn:hover { background: var(--dim); border-color: var(--accent2); color: #fff; }
+.cue-btn:active, .cue-btn.firing {
+  background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(0.96);
+}
+.key-hint { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.cue-btn:hover .key-hint  { color: var(--accent2); }
+.cue-btn.firing .key-hint { color: rgba(255,255,255,0.5); }
+.cue-btn.blackout {
+  grid-column: 1 / -1; background: #130407; border-color: #3d0d18;
+  color: #c01830; font-size: 20px; letter-spacing: 5px; padding: 16px 8px 12px;
+}
+.cue-btn.blackout:hover { background: #200610; border-color: var(--accent); color: #fff; }
+.cue-btn.blackout:active, .cue-btn.blackout.firing { background: var(--accent); color: #fff; }
+.cue-btn.valmistele {
+  grid-column: 1 / -1; background: var(--surface); border-color: #2a2a1a;
+  color: var(--muted); font-size: 14px; letter-spacing: 3px; padding: 12px 8px 9px;
+}
+.cue-btn.valmistele:hover { border-color: var(--amber); color: var(--amber); background: #12100a; }
+.cue-btn.valmistele:active, .cue-btn.valmistele.firing { background: var(--amber); color: #000; border-color: var(--amber); }
+/* Speed */
+.speed-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+.speed-btn {
+  background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+  padding: 8px 4px; border-radius: 3px; cursor: pointer; text-align: center;
+  line-height: 1.5; transition: all 0.08s; user-select: none;
+}
+.speed-btn:hover { border-color: var(--dim); color: var(--text); }
+.speed-btn.active { background: var(--dim); border-color: var(--accent2); color: #fff; }
+/* Sliders */
+.slider-row { display: flex; align-items: center; gap: 10px; }
+.slider-val { font-family: var(--mono); font-size: 22px; color: var(--text); min-width: 44px; text-align: right; }
+.slider-lbl { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; min-width: 28px; }
+input[type=range] {
+  flex: 1; -webkit-appearance: none; appearance: none;
+  height: 3px; background: var(--dim); border-radius: 2px; outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px;
+  background: var(--accent2); border-radius: 50%; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
+/* Color palettes side by side */
+.palettes-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.palette-group { display: flex; flex-direction: column; gap: 7px; }
+.palette-swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+.color-swatch {
+  width: 28px; height: 28px; border-radius: 3px;
+  border: 2px solid transparent; cursor: pointer; transition: all 0.1s;
+}
+.color-swatch:hover { transform: scale(1.2); }
+.color-swatch.active { border-color: #fff; transform: scale(1.2); box-shadow: 0 0 7px rgba(255,255,255,0.25); }
+.none-swatch {
+  background: var(--surface) !important; border: 2px solid var(--border) !important;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 7px; color: var(--muted);
+}
+.none-swatch.active { border-color: #fff !important; color: #fff; }
+/* Right: Status */
+.status {
+  padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0;
+}
+/* Chain nodes */
+.chain { display: flex; flex-direction: column; gap: 4px; }
+.chain-node {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 4px;
+}
+.node-symbol { font-size: 14px; min-width: 20px; text-align: center; line-height: 1; }
+.node-info { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.node-name { font-family: var(--sans); font-weight: 600; font-size: 11px; letter-spacing: 2px; color: var(--text); text-transform: uppercase; }
+.node-detail { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.chain-line { width: 1px; height: 6px; background: var(--border); margin-left: 19px; }
+/* Last command */
+.last-cmd-box { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
+.last-cmd-text { font-family: var(--mono); font-size: 11px; color: var(--accent2); word-break: break-all; min-height: 16px; }
+.last-cmd-time { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 4px; }
+/* Log */
+.log-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.log-box {
+  flex: 1; min-height: 0; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 4px; padding: 6px; overflow-y: auto;
+}
+.log-entry { font-family: var(--mono); font-size: 10px; padding: 2px 0; border-bottom: 1px solid #141420; display: flex; gap: 7px; }
+.log-entry:last-child { border-bottom: none; }
+.log-time { color: #252535; min-width: 56px; flex-shrink: 0; }
+.log-msg  { word-break: break-all; color: var(--muted); }
+.log-entry.sent .log-msg { color: var(--text); }
+.log-entry.recv .log-msg { color: var(--green); }
+.log-entry.err  .log-msg { color: var(--red); }
+/* Footer */
+footer {
+  padding: 4px 20px; border-top: 1px solid var(--border);
+  font-family: var(--mono); font-size: 8px; color: #222230;
+  letter-spacing: 2px; text-align: center; flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <span class="logo-name">ZobCore</span>
+    <span class="logo-sub">ZOB HEART CONTROL &nbsp;//&nbsp; TEKNOVERKA CORP</span>
+  </div>
+  <div id="banner" class="init">&#11044; YHDISTETÄÄN...</div>
+  <div id="kbd-indicator" title="Näppäimistöohjaus aktiivinen kun vihreä. Paina Shift varmistaaksesi.">KBD</div>
+</header>
+
+<div id="hint-bar">
+  <div id="hint-server">
+    <span class="server-note">Palvelin ei käynnissä &mdash; aja projektin kansiossa: <code>npm install &amp;&amp; npm start</code></span>
+  </div>
+  <div id="hint-wifi" class="hidden">
+    <div class="wifi-item"><span class="wifi-lbl">WiFi</span><span class="wifi-val">Zobcore</span></div>
+    <div class="wifi-item"><span class="wifi-lbl">Salasana</span><span class="wifi-val">Uusipiha</span></div>
+    <span class="wifi-note">ESP ei vastaa &mdash; yhdistä ensin WiFi-verkkoon</span>
+  </div>
+</div>
+
+<main>
+  <!-- LEFT -->
+  <div class="controls">
+    <div>
+      <div class="section-label">Komennot</div>
+      <div class="cue-grid">
+        <button class="cue-btn" data-action="PÄÄLLE"    data-key="p"><span>PÄÄLLE</span>   <span class="key-hint">[P]</span></button>
+        <button class="cue-btn" data-action="POIS"      data-key="o"><span>POIS</span>      <span class="key-hint">[O]</span></button>
+        <button class="cue-btn" data-action="SYKÄHDYS"  data-key="s"><span>SYKÄHDYS</span> <span class="key-hint">[S]</span></button>
+        <button class="cue-btn" data-action="NOP"       data-key="" style="visibility:hidden"></button>
+        <button class="cue-btn blackout"    data-action="BLACKOUT"    data-key="x"><span>BLACKOUT</span>    <span class="key-hint">[X]</span></button>
+        <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="t"><span>VALMISTELE</span> <span class="key-hint">[T]</span></button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Nopeus</div>
+      <div class="speed-row">
+        <div class="speed-btn active" data-speed="0">VÄLITÖN<br><span style="font-size:8px;opacity:0.4">0ms</span></div>
+        <div class="speed-btn" data-speed="200">NOPEA<br><span style="font-size:8px;opacity:0.4">200ms</span></div>
+        <div class="speed-btn" data-speed="600">KESKI<br><span style="font-size:8px;opacity:0.4">600ms</span></div>
+        <div class="speed-btn" data-speed="1500">HIDAS<br><span style="font-size:8px;opacity:0.4">1500ms</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Kirkkaus</div>
+      <div class="slider-row">
+        <div class="slider-val" id="kirkkaus-val">200</div>
+        <div class="slider-lbl"></div>
+        <input type="range" id="kirkkaus-slider" min="0" max="255" value="200" step="1">
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Tempo</div>
+      <div class="slider-row">
+        <div class="slider-val" id="tempo-val">80</div>
+        <div class="slider-lbl">1/MIN</div>
+        <input type="range" id="tempo-slider" min="20" max="180" value="80" step="1">
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Värit</div>
+      <div class="palettes-row">
+        <div class="palette-group">
+          <div class="section-label" style="margin-bottom:4px">Pääväri</div>
+          <div class="palette-swatches" id="palette-primary"></div>
+        </div>
+        <div class="palette-group">
+          <div class="section-label" style="margin-bottom:4px">Toinen väri</div>
+          <div class="palette-swatches" id="palette-secondary"></div>
+          <button id="btn-copy-primary" style="margin-top:6px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:4px 8px;border-radius:3px;cursor:pointer;text-align:left;" onmouseover="this.style.borderColor='var(--accent2)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">= PÄÄVÄRI</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="status">
+    <div>
+      <div class="section-label">Järjestelmä</div>
+      <div class="chain">
+        <div class="chain-node">
+          <div class="node-symbol" id="sym-proxy">&#11036;</div>
+          <div class="node-info">
+            <div class="node-name">Server</div>
+            <div class="node-detail" id="det-proxy">odottaa...</div>
+          </div>
+        </div>
+        <div class="chain-line"></div>
+        <div class="chain-node">
+          <div class="node-symbol" id="sym-esp">&#11036;</div>
+          <div class="node-info">
+            <div class="node-name">ESP</div>
+            <div class="node-detail" id="det-esp">odottaa...</div>
+          </div>
+        </div>
+        <div class="chain-line"></div>
+        <div class="chain-node">
+          <div class="node-symbol" id="sym-arduino">&#11036;</div>
+          <div class="node-info">
+            <div class="node-name">Arduino</div>
+            <div class="node-detail" id="det-arduino">odottaa...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Viimeisin komento</div>
+      <div class="last-cmd-box">
+        <div class="last-cmd-text" id="last-cmd">&mdash;</div>
+        <div class="last-cmd-time" id="last-cmd-time"></div>
+      </div>
+    </div>
+
+    <div class="log-wrap">
+      <div class="section-label">Viestiloki</div>
+      <div class="log-box" id="log-box"></div>
+    </div>
+  </div>
+</main>
+
+<footer>TEKNOVERKA CORPORATION &nbsp;&bull;&nbsp; ZOB HEART CONTROL SYSTEM &nbsp;&bull;&nbsp; ZOBCORE v1.0 &nbsp;&bull;&nbsp; <a href="tekninen-kuvaus.html" style="color:#2a2a40;text-decoration:none;" onmouseover="this.style.color='#555568'" onmouseout="this.style.color='#2a2a40'">tekninen kuvaus</a></footer>
+
+<script>
+// ── Config ──────────────────────────────────────────
+var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
+var PING_INTERVAL = 1000;
+var AMBER_LATENCY_PROXY   = 100;
+var AMBER_LATENCY_TOTAL   = 200;
+var AMBER_AGE    = 5000;
+var RED_AGE      = 15000;
+
+var COLORS = [
+  { name:'Lämmin punainen', r:255, g:20,  b:0   },
+  { name:'Tumma karmiini',  r:180, g:0,   b:0   },
+  { name:'Kuuma pinkki',    r:255, g:0,   b:80  },
+  { name:'Amber',           r:255, g:100, b:0   },
+  { name:'Kylmä valkoinen', r:200, g:220, b:255 },
+  { name:'Jäänsininen',     r:0,   g:80,  b:255 },
+  { name:'Violetti',        r:140, g:0,   b:255 },
+  { name:'Smaragdi',        r:0,   g:200, b:60  },
+];
+
+// ── State ───────────────────────────────────────────
+var state = {
+  speed:          0,
+  kirkkaus:       200,
+  tempo:          80,
+  primaryColor:   COLORS[0],
+  secondaryColor: null,
+  pongs: {
+    PROXY:   { time: null, rtt: null },
+    ESP:     { time: null, rtt: null },
+    ARDUINO: { time: null, rtt: null },
+  },
+  lastCmdText: null,
+  lastCmdTime: null,
+};
+
+// ── WebSocket ───────────────────────────────────────
+var ws = null;
+var wsTimer = null;
+var wsDelay = 1000;
+
+function wsConnect() {
+  clearTimeout(wsTimer);
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = function() {
+    wsDelay = 1000;
+    log('Yhdistetty ZobCore-palvelimeen', 'recv');
+    updateHint();
+    setTimeout(sendPings, 400);
+  };
+
+  ws.onclose = function() {
+    log('Yhteys katkesi — yritetään uudelleen ' + (wsDelay/1000).toFixed(1) + 's kuluttua', 'err');
+    updateHint();
+    wsTimer = setTimeout(wsConnect, wsDelay);
+    wsDelay = Math.min(wsDelay * 2, 10000);
+  };
+
+  ws.onmessage = function(evt) {
+    var msg = evt.data.trim();
+    handleMessage(msg);
+  };
+}
+
+function send(cmd) {
+  if (!ws || ws.readyState !== 1) {
+    log('EI LÄHETETTY (ei yhteyttä): ' + cmd, 'err');
+    return;
+  }
+  ws.send(cmd);
+  if (cmd.indexOf('PING') !== 0) {
+    log(cmd, 'sent');
+    state.lastCmdText = cmd;
+    state.lastCmdTime = Date.now();
+    document.getElementById('last-cmd').textContent = cmd;
+  }
+}
+
+function handleMessage(msg) {
+  // PONG PROXY <ts>, PONG ESP <ts>, PONG ARDUINO <ts>
+  var pongMatch = msg.match(/^PONG (PROXY|ESP|ARDUINO) (\d+)$/);
+  if (pongMatch) {
+    var node = pongMatch[1];
+    var sentAt = parseInt(pongMatch[2]);
+    var rtt = Date.now() - sentAt;
+    state.pongs[node].time = Date.now();
+    state.pongs[node].rtt  = rtt;
+    updateHint();
+    if (node === 'ARDUINO') handleValmistelePong(sentAt);
+    return; // don't log PONGs
+  }
+  log(msg, 'recv');
+}
+
+// ── Hint bar ─────────────────────────────────────────
+function updateHint() {
+  var wsUp = ws && ws.readyState === 1;
+  var espResponded = state.pongs.ESP.time !== null;
+  var bar = document.getElementById('hint-bar');
+  if (espResponded) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  document.getElementById('hint-server').classList.toggle('hidden', wsUp);
+  document.getElementById('hint-wifi').classList.toggle('hidden', !wsUp);
+}
+
+// ── Commands ────────────────────────────────────────
+function cmdPaalle()    { send('PAEAELLE ' + state.speed); }
+function cmdPois()      { send('POIS ' + state.speed); }
+function cmdBlackout()  { send('BLACKOUT'); }
+function cmdSykahdys()  { send('SYKAEHDYS ' + state.speed); }
+// ── VALMISTELE state ─────────────────────────────────
+var valmistele = {
+  lastTime:        null,   // when last prepare completed
+  lastRtt:         null,   // mean RTT of the two pings
+  lastDuration:    null,   // total time from first ping to last pong
+  missedSince:     0,      // missed arduino pings since last prepare
+  unreachableSince:null,   // timestamp when arduino first went unreachable after prepare
+  pingTs1:         null,   // timestamp of first ping
+  pingTs2:         null,   // timestamp of second ping
+  rtt1:            null,   // RTT of first ping
+  phase:           'idle', // idle | ping1 | sending | ping2 | done
+  sendStart:       null,
+};
+
+function cmdValmistele() {
+  valmistele.phase    = 'ping1';
+  valmistele.sendStart = Date.now();
+  valmistele.pingTs1  = Date.now();
+  valmistele.rtt1     = null;
+  valmistele.pingTs2  = null;
+
+  // First ping
+  send('PING ARDUINO ' + valmistele.pingTs1);
+
+  // Send state after a short delay to let ping go first
+  setTimeout(function() {
+    send('KIRKKAUS ' + state.kirkkaus);
+    send('TEMPO ' + state.tempo);
+    var c = state.primaryColor;
+    send('VAERI ' + c.r + ',' + c.g + ',' + c.b + ' 0');
+    if (state.secondaryColor) {
+      var c2 = state.secondaryColor;
+      send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b);
+    } else {
+      send('VAERI2 EI');
+    }
+    valmistele.phase   = 'ping2';
+    valmistele.pingTs2 = Date.now();
+    send('PING ARDUINO ' + valmistele.pingTs2);
+  }, 80);
+}
+
+// Called from handleMessage when PONG ARDUINO arrives
+function handleValmistelePong(ts) {
+  if (valmistele.phase === 'ping1' && ts === valmistele.pingTs1) {
+    valmistele.rtt1 = Date.now() - ts;
+  }
+  if (valmistele.phase === 'ping2' && ts === valmistele.pingTs2) {
+    var rtt2 = Date.now() - ts;
+    var meanRtt = valmistele.rtt1 !== null
+      ? Math.round((valmistele.rtt1 + rtt2) / 2)
+      : rtt2;
+    valmistele.lastRtt      = meanRtt;
+    valmistele.lastDuration = Date.now() - valmistele.sendStart;
+    valmistele.lastTime     = Date.now();
+    valmistele.missedSince  = 0;
+    valmistele.unreachableSince = null;
+    valmistele.phase        = 'idle';
+    updateValmisteleDisplay();
+  }
+}
+
+function updateValmisteleDisplay() {
+  var btn = document.querySelector('[data-action="VALMISTELE"]');
+  if (!btn) return;
+  var sub = btn.querySelector('.valmistele-stats');
+  if (!sub) {
+    sub = document.createElement('span');
+    sub.className = 'valmistele-stats';
+    sub.style.cssText = 'font-family:var(--mono);font-size:8px;opacity:0.6;display:block;margin-top:2px;';
+    btn.appendChild(sub);
+  }
+  if (valmistele.lastTime === null) {
+    sub.textContent = '';
+    return;
+  }
+  var age = Math.floor((Date.now() - valmistele.lastTime) / 1000);
+  var ageStr = age < 60 ? age + 's sitten' : Math.floor(age/60) + 'min sitten';
+  var txt = ageStr + '  ·  RTT ' + valmistele.lastRtt + 'ms  ·  ' + valmistele.lastDuration + 'ms';
+  if (valmistele.missedSince > 2) txt += '  ·  ⚠ ' + valmistele.missedSince + ' miss';
+  if (valmistele.unreachableSince !== null) txt += '  ·  ❌ tavoittamaton';
+  sub.textContent = txt;
+}
+
+// Track missed pings and unreachable state after prepare
+setInterval(function() {
+  updateValmisteleDisplay();
+  // Count missed arduino pings since last prepare
+  if (valmistele.lastTime !== null) {
+    var arduinoPong = state.pongs['ARDUINO'];
+    if (arduinoPong.time !== null && arduinoPong.time < valmistele.lastTime) {
+      // Arduino hasn't responded since prepare
+      if (valmistele.unreachableSince === null) {
+        valmistele.unreachableSince = Date.now();
+      }
+    }
+  }
+}, 2000);
+
+var ACTION_MAP = {
+  'PÄÄLLE':    cmdPaalle,
+  'POIS':      cmdPois,
+  'SYKÄHDYS':  cmdSykahdys,
+  'BLACKOUT':  cmdBlackout,
+  'VALMISTELE':cmdValmistele,
+};
+
+// ── Cue buttons ─────────────────────────────────────
+function fireButton(btn) {
+  btn.classList.add('firing');
+  setTimeout(function() { btn.classList.remove('firing'); }, 130);
+}
+
+document.querySelectorAll('.cue-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var fn = ACTION_MAP[btn.dataset.action];
+    if (fn) { fn(); fireButton(btn); }
+  });
+});
+
+// ── Keyboard ────────────────────────────────────────
+var KEY_MAP = {};
+document.querySelectorAll('.cue-btn[data-key]').forEach(function(btn) {
+  if (btn.dataset.key) KEY_MAP[btn.dataset.key] = btn;
+});
+
+var kbdIndicator = document.getElementById('kbd-indicator');
+var kbdFlashTimer = null;
+
+document.addEventListener('keydown', function(e) {
+  if (e.target.tagName === 'INPUT') return;
+
+  // Flash KBD indicator on any key
+  kbdIndicator.classList.add('active');
+  clearTimeout(kbdFlashTimer);
+  kbdFlashTimer = setTimeout(function() { kbdIndicator.classList.remove('active'); }, 400);
+
+  // Shift = focus check only, no command
+  if (e.key === 'Shift') return;
+
+  var btn = KEY_MAP[e.key.toLowerCase()];
+  if (btn) { e.preventDefault(); btn.click(); }
+});
+
+// ── Speed ───────────────────────────────────────────
+document.querySelectorAll('.speed-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.speed-btn').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    state.speed = parseInt(btn.dataset.speed);
+  });
+});
+
+// ── Kirkkaus slider ──────────────────────────────────
+document.getElementById('kirkkaus-slider').addEventListener('input', function(e) {
+  state.kirkkaus = parseInt(e.target.value);
+  document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
+});
+
+// ── Tempo slider ─────────────────────────────────────
+var tempoDebounceTimer = null;
+document.getElementById('tempo-slider').addEventListener('input', function(e) {
+  state.tempo = parseInt(e.target.value);
+  document.getElementById('tempo-val').textContent = state.tempo;
+  clearTimeout(tempoDebounceTimer);
+  tempoDebounceTimer = setTimeout(function() {
+    send('TEMPO ' + state.tempo);
+  }, 100);
+});
+
+// ── Color palettes ───────────────────────────────────
+function buildPalette(containerId, includeNone, onSelect, getActive) {
+  var container = document.getElementById(containerId);
+  container.innerHTML = '';
+  if (includeNone) {
+    var none = document.createElement('div');
+    none.className = 'color-swatch none-swatch' + (getActive() === null ? ' active' : '');
+    none.title = 'Ei mitään'; none.textContent = 'EI';
+    none.addEventListener('click', function() { onSelect(null); refreshPalettes(); });
+    container.appendChild(none);
+  }
+  COLORS.forEach(function(color) {
+    var sw = document.createElement('div');
+    sw.className = 'color-swatch' + (getActive() === color ? ' active' : '');
+    sw.style.background = 'rgb('+color.r+','+color.g+','+color.b+')';
+    sw.title = color.name;
+    sw.addEventListener('click', function() {
+      onSelect(color);
+      refreshPalettes();
+      // Send VÄRI2 live if secondary changed
+      if (containerId === 'palette-secondary') {
+        if (color) send('VAERI2 '+color.r+','+color.g+','+color.b);
+        else send('VAERI2 EI');
+      }
+      // Send VÄRI live if primary changed
+      if (containerId === 'palette-primary') {
+        send('VAERI '+color.r+','+color.g+','+color.b+' '+state.speed);
+      }
+    });
+    container.appendChild(sw);
+  });
+}
+
+function refreshPalettes() {
+  buildPalette('palette-primary', false,
+    function(c) { state.primaryColor   = c; },
+    function()  { return state.primaryColor; });
+  buildPalette('palette-secondary', true,
+    function(c) { state.secondaryColor = c; },
+    function()  { return state.secondaryColor; });
+}
+refreshPalettes();
+
+// "= PÄÄVÄRI" — copy primary to secondary, enables single-color beat mode
+document.getElementById('btn-copy-primary').addEventListener('click', function() {
+  state.secondaryColor = state.primaryColor;
+  var c = state.primaryColor;
+  send('VAERI2 ' + c.r + ',' + c.g + ',' + c.b);
+  refreshPalettes();
+});
+
+// ── Pings ────────────────────────────────────────────
+function sendPings() {
+  var ts = Date.now();
+  send('PING PROXY '   + ts);
+  send('PING ESP '     + ts);
+  send('PING ARDUINO ' + ts);
+}
+setInterval(sendPings, PING_INTERVAL);
+
+// ── Status tick ──────────────────────────────────────
+function nodeStatus(node) {
+  var p = state.pongs[node];
+  if (p.time === null) return 'unknown';
+  var age = Date.now() - p.time;
+  if (age > RED_AGE)   return 'red';
+  if (age > AMBER_AGE) return 'amber';
+  return 'ok';
+}
+
+function cascadedStatus(node) {
+  if (node === 'PROXY') return nodeStatus('PROXY');
+  if (node === 'ESP') {
+    if (nodeStatus('PROXY') !== 'ok') return 'unknown';
+    return nodeStatus('ESP');
+  }
+  if (node === 'ARDUINO') {
+    if (nodeStatus('ESP') !== 'ok') return 'unknown';
+    return nodeStatus('ARDUINO');
+  }
+}
+
+function statusSymbol(s) {
+  if (s === 'ok')      return '\u2705';
+  if (s === 'amber')   return '\u26A0\uFE0F';
+  if (s === 'red')     return '\u274C';
+  return '\u2B1C'; // unknown/grey
+}
+
+function rttDisplay(node) {
+  var p = state.pongs[node];
+  if (p.rtt === null) return '';
+  var rtt = p.rtt;
+  // Per-leg: subtract previous node rtt
+  if (node === 'ESP' && state.pongs.PROXY.rtt !== null)
+    rtt = Math.max(0, p.rtt - state.pongs.PROXY.rtt);
+  if (node === 'ARDUINO' && state.pongs.ESP.rtt !== null)
+    rtt = Math.max(0, p.rtt - state.pongs.ESP.rtt);
+  var prefix = (node === 'PROXY') ? '' : '+';
+  return prefix + rtt + 'ms';
+}
+
+function ageStr(t) {
+  if (t === null) return '';
+  var s = Math.floor((Date.now() - t) / 1000);
+  if (s < 4) return '';  // hide when fresh
+  return s + 's sitten';
+}
+
+function updateBanner() {
+  var el = document.getElementById('banner');
+  var arduinoS  = cascadedStatus('ARDUINO');
+  var espS      = cascadedStatus('ESP');
+  var proxyS    = cascadedStatus('PROXY');
+
+  // Check latency amber condition
+  var latencyWarn = false;
+  if (state.pongs.PROXY.rtt !== null && state.pongs.PROXY.rtt > AMBER_LATENCY_PROXY) latencyWarn = true;
+  if (state.pongs.ARDUINO.rtt !== null && state.pongs.ARDUINO.rtt > AMBER_LATENCY_TOTAL) latencyWarn = true;
+
+  if (arduinoS === 'ok' && !latencyWarn) {
+    el.className = 'ok'; el.textContent = '\u2B24 YHTEYS OK';
+  } else if (arduinoS === 'ok' && latencyWarn) {
+    el.className = 'warn'; el.textContent = '\u2B24 HEIKKO YHTEYS';
+  } else if (arduinoS === 'amber' || espS === 'amber' || proxyS === 'amber') {
+    el.className = 'warn'; el.textContent = '\u2B24 HEIKKO YHTEYS';
+  } else if (proxyS === 'unknown') {
+    el.className = 'init'; el.textContent = '\u2B24 YHDISTETÄÄN...';
+  } else {
+    el.className = 'error'; el.textContent = '\u2B24 EI YHTEYTTÄ';
+  }
+}
+
+function renderLastCmdTime() {
+  if (!state.lastCmdTime) return;
+  var s = Math.floor((Date.now() - state.lastCmdTime) / 1000);
+  document.getElementById('last-cmd-time').textContent = s < 2 ? 'juuri nyt' : s + 's sitten';
+}
+
+setInterval(function() {
+  ['PROXY','ESP','ARDUINO'].forEach(function(n) {
+    var s = cascadedStatus(n);
+    document.getElementById('sym-' + n.toLowerCase()).textContent = statusSymbol(s);
+    var rtt  = rttDisplay(n);
+    var age  = ageStr(state.pongs[n].time);
+    var parts = [];
+    if (rtt) parts.push(rtt);
+    if (age) parts.push(age);
+    document.getElementById('det-' + n.toLowerCase()).textContent =
+      parts.length ? parts.join('  ·  ') : (state.pongs[n].time ? 'ok' : 'odottaa...');
+  });
+  updateBanner();
+  renderLastCmdTime();
+}, 500);
+
+// ── Log ──────────────────────────────────────────────
+function log(msg, type) {
+  type = type || 'info';
+  var box = document.getElementById('log-box');
+  var entry = document.createElement('div');
+  entry.className = 'log-entry ' + type;
+  var now = new Date();
+  var ts = [now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map(function(n) { return String(n).padStart(2,'0'); }).join(':');
+  var t = document.createElement('span'); t.className = 'log-time'; t.textContent = ts;
+  var m = document.createElement('span'); m.className = 'log-msg';  m.textContent = msg;
+  entry.appendChild(t); entry.appendChild(m);
+  box.appendChild(entry);
+  while (box.children.length > 120) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ── Boot ─────────────────────────────────────────────
+wsConnect();
+</script>
+</body>
+</html>
