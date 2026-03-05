@@ -317,7 +317,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.0.0';
+var CP_VERSION    = '1.0.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -387,12 +387,12 @@ var logPingToggle = document.getElementById('log-ping-toggle');
 
 function send(cmd) {
   if (!ws || ws.readyState !== 1) {
-    if (cmd.indexOf('PING') !== 0 || logPingToggle.checked)
+    if (!cmd.startsWith('PING') || logPingToggle.checked)
       log('EI LÄHETETTY (ei yhteyttä): ' + cmd, 'err');
     return;
   }
   ws.send(cmd);
-  if (cmd.indexOf('PING') !== 0) {
+  if (!cmd.startsWith('PING')) {
     log(cmd, 'sent');
     state.lastCmdText = cmd;
     state.lastCmdTime = Date.now();
@@ -487,7 +487,7 @@ function cmdValmistele() {
 
 // Called from handleMessage when PONG ARDUINO arrives
 function handleValmistelePong(ts) {
-  if (valmistele.phase === 'ping1' && ts === valmistele.pingTs1) {
+  if (ts === valmistele.pingTs1 && valmistele.rtt1 === null) {
     valmistele.rtt1 = Date.now() - ts;
   }
   if (valmistele.phase === 'ping2' && ts === valmistele.pingTs2) {
@@ -530,14 +530,15 @@ function updateValmisteleDisplay() {
 // Track missed pings and unreachable state after prepare
 setInterval(function() {
   updateValmisteleDisplay();
-  // Count missed arduino pings since last prepare
   if (valmistele.lastTime !== null) {
     var arduinoPong = state.pongs['ARDUINO'];
-    if (arduinoPong.time !== null && arduinoPong.time < valmistele.lastTime) {
-      // Arduino hasn't responded since prepare
-      if (valmistele.unreachableSince === null) {
-        valmistele.unreachableSince = Date.now();
-      }
+    var gone = arduinoPong.time === null || (Date.now() - arduinoPong.time > RED_AGE);
+    if (gone) {
+      valmistele.missedSince++;
+      if (valmistele.unreachableSince === null) valmistele.unreachableSince = Date.now();
+    } else {
+      valmistele.missedSince = 0;
+      valmistele.unreachableSince = null;
     }
   }
 }, 2000);
@@ -684,14 +685,15 @@ updateSliderFill(tempoSlider);
 function buildPalette(containerId, includeNone, onSelect, getActive) {
   var container = document.getElementById(containerId);
   container.innerHTML = '';
-  COLORS.forEach(function(color) {
+  COLORS.forEach(function(color, idx) {
     var sw = document.createElement('div');
-    sw.className = 'color-swatch' + (getActive() === color ? ' active' : '');
+    sw.className = 'color-swatch';
+    sw.dataset.idx = String(idx);
     sw.style.background = 'rgb('+color.r+','+color.g+','+color.b+')';
     sw.title = color.name;
     sw.addEventListener('click', function() {
       onSelect(color);
-      refreshPalettes();
+      syncPaletteActive(containerId, getActive);
       if (containerId === 'palette-secondary')
         send('VAERI2 '+color.r+','+color.g+','+color.b);
       if (containerId === 'palette-primary')
@@ -701,26 +703,36 @@ function buildPalette(containerId, includeNone, onSelect, getActive) {
   });
   if (includeNone) {
     var none = document.createElement('div');
-    none.className = 'color-swatch none-swatch' + (getActive() === null ? ' active' : '');
+    none.className = 'color-swatch none-swatch';
+    none.dataset.idx = 'none';
     none.title = 'Ei toisioväriä'; none.textContent = 'POIS';
     none.addEventListener('click', function() {
       onSelect(null);
-      refreshPalettes();
+      syncPaletteActive(containerId, getActive);
       send('VAERI2 POIS');
     });
     container.appendChild(none);
   }
+  syncPaletteActive(containerId, getActive);
+}
+
+function syncPaletteActive(containerId, getActive) {
+  var active = getActive();
+  document.getElementById(containerId).querySelectorAll('.color-swatch').forEach(function(sw) {
+    sw.classList.toggle('active', sw.dataset.idx === 'none' ? active === null : COLORS[+sw.dataset.idx] === active);
+  });
 }
 
 function refreshPalettes() {
-  buildPalette('palette-primary', false,
-    function(c) { state.primaryColor   = c; },
-    function()  { return state.primaryColor; });
-  buildPalette('palette-secondary', true,
-    function(c) { state.secondaryColor = c; },
-    function()  { return state.secondaryColor; });
+  syncPaletteActive('palette-primary',   function() { return state.primaryColor; });
+  syncPaletteActive('palette-secondary', function() { return state.secondaryColor; });
 }
-refreshPalettes();
+buildPalette('palette-primary', false,
+  function(c) { state.primaryColor   = c; },
+  function()  { return state.primaryColor; });
+buildPalette('palette-secondary', true,
+  function(c) { state.secondaryColor = c; },
+  function()  { return state.secondaryColor; });
 
 // Beat enable/disable helpers
 function enableBeat() {
@@ -863,9 +875,10 @@ function log(msg, type) {
   var t = document.createElement('span'); t.className = 'log-time'; t.textContent = ts;
   var m = document.createElement('span'); m.className = 'log-msg';  m.textContent = msg;
   entry.appendChild(t); entry.appendChild(m);
+  var atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
   box.appendChild(entry);
   while (box.children.length > 120) box.removeChild(box.firstChild);
-  box.scrollTop = box.scrollHeight;
+  if (atBottom) box.scrollTop = box.scrollHeight;
 }
 
 // ── Time formatting ────────────────────────────────────
