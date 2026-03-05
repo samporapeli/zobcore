@@ -317,13 +317,14 @@ void processCommand(char* cmd) {
     return;
   }
 
-  // VAERI2 EI  or  VAERI2 <r>,<g>,<b>
+  // VAERI2 POIS  or  VAERI2 <r>,<g>,<b>
   if (strncmp(cmd, "VAERI2 ", 7) == 0) {
     char* ptr = cmd + 7;
-    if (strcmp(ptr, "EI") == 0) {
+    if (strcmp(ptr, "POIS") == 0) {
       hasSecondary = false;
       if (animMode == ANIM_BEAT) {
         animMode = ANIM_NONE;
+        currentBright = brightness;
         writeColor(currentColor, currentBright);
       }
     } else {

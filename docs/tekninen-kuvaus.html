@@ -76,7 +76,7 @@ tr:nth-child(even) td { background: #fafafa; }
 <h2>Järjestelmän yleiskuvaus</h2>
 
 <p>Zobcore on Zobin sydämen LED-ohjausjärjestelmä. Ohjausviesti kulkee
-neljän kerroksen läpi: selain → Proxy → ESP8266 → Arduino.
+neljän kerroksen läpi: selain → Serveri → ESP8266 → Arduino.
 Kaikki kerrokset käyttävät samaa tekstipohjaista komentoprotokollaa.</p>
 
 <div class="flow">
@@ -126,7 +126,7 @@ npm start
   <tr><td><code>BLACKOUT</code></td><td>Välitön sammutus, ohittaa häivytysasetuksen</td></tr>
   <tr><td><code>VAERI &lt;r&gt;,&lt;g&gt;,&lt;b&gt; &lt;ms&gt;</code></td><td>Aseta pääväri. Jos sydän on päällä, häivyttää väriin.</td></tr>
   <tr><td><code>VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;</code></td><td>Aseta toisioväri, aktivoi syketila. Jos sama kuin pääväri, yksivärinen syke.</td></tr>
-  <tr><td><code>VAERI2 EI</code></td><td>Poista toisioväri, palaa staattiseen tilaan.</td></tr>
+  <tr><td><code>VAERI2 POIS</code></td><td>Poista toisioväri, palaa staattiseen tilaan.</td></tr>
   <tr><td><code>KIRKKAUS &lt;0-255&gt;</code></td><td>Aseta kirkkaus (gamma-korjattu)</td></tr>
   <tr><td><code>SYKAEHDYS &lt;ms&gt;</code></td><td>Yksittäinen sykähdys. Jos OFF: välähtää väriin ja takaisin. Jos ON: välähtää mustaan ja takaisin.</td></tr>
   <tr><td><code>TEMPO &lt;bpm&gt;</code></td><td>Aseta syketaajuus lyöntiä per minuutti</td></tr>
@@ -177,7 +177,7 @@ Arduino-hyppy = arduino_rtt − esp_rtt</pre>
 KIRKKAUS &lt;arvo&gt;
 TEMPO &lt;bpm&gt;
 VAERI &lt;r&gt;,&lt;g&gt;,&lt;b&gt; 0
-VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;  <span class="comment"># tai VAERI2 EI</span>
+VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;  <span class="comment"># tai VAERI2 POIS</span>
 PING ARDUINO &lt;ts2&gt;       <span class="comment"># ping jälkeen — toimii implisiittisenä kuittauksena</span></pre>
 
 <p>Ohjausnäkymä näyttää valmistelun jälkeen:</p>
@@ -316,6 +316,7 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 ├── package.json
 ├── control-panel.html        <span class="comment"># Ohjausnäkymä</span>
 ├── docs/
+│   ├── zobcore-plan.md
 │   └── tekninen-kuvaus.html  <span class="comment"># Tämä tiedosto</span>
 ├── arduino/
 │   └── zobcore-arduino.ino   <span class="comment"># Arduino-sketch</span>
@@ -329,7 +330,7 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
   <li>Tarkista että laptop on yhdistettynä WiFi-verkkoon <code>Zobcore</code></li>
   <li>Tarkista että <code>npm start</code> pyörii terminaalissa</li>
   <li>Tarkista terminaalilogi — näkyykö "Connected to ESP"?</li>
-  <li>Jos proxy ei saa TCP-yhteyttä: varmista ESP:n virransyöttö (VCC ja CH_PD)</li>
+  <li>Jos serveri ei saa TCP-yhteyttä: varmista ESP:n virransyöttö (VCC ja CH_PD)</li>
 </ol>
 
 <h3>SERVER ✅ mutta ESP ❌</h3>
@@ -375,7 +376,7 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
   <tr><th>Komponentti</th><th>Versio / malli</th></tr>
   <tr><td>Zobcore</td><td>1.0</td></tr>
   <tr><td>Node.js</td><td>18+ suositeltu</td></tr>
-  <tr><td>ws (npm)</td><td>^8.18.0</td></tr>
+  <tr><td>ws (npm)</td><td>^8.19.0</td></tr>
   <tr><td>Arduino IDE</td><td>2.x</td></tr>
   <tr><td>ESP8266 Arduino core</td><td>3.x</td></tr>
   <tr><td>LED-ajuri</td><td>SparkFun PicoBuck (DEV-13705)</td></tr>

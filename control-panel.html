@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ZobCore</title>
+<title>Zobcore</title>
 <style>
 :root {
   --bg:      #0a0a0c;
@@ -28,17 +28,20 @@ body {
 }
 /* Header */
 header {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: flex-start;
   padding: 10px 20px; border-bottom: 1px solid var(--border);
-  background: var(--surface); flex-shrink: 0; gap: 12px;
+  background: var(--surface); flex-shrink: 0; gap: 14px;
 }
-.logo { display: flex; align-items: baseline; gap: 10px; }
-.logo-name { font-weight: 700; font-size: 20px; letter-spacing: 5px; color: var(--accent); text-transform: uppercase; }
-.logo-sub  { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; }
+.logo { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.logo-corp { font-family: var(--sans); font-weight: 700; font-size: 9px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; line-height: 1; }
+.logo-name { font-weight: 700; font-size: 19px; letter-spacing: 5px; color: var(--accent); text-transform: uppercase; line-height: 1; }
+#clock { font-family: var(--mono); font-size: 13px; color: var(--text); letter-spacing: 2px; margin-left: auto; }
+#tek-link { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-decoration: none; }
+#tek-link:hover { color: var(--text); }
 #banner {
   font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
   padding: 5px 14px; border-radius: 3px; border: 1px solid var(--border);
-  transition: all 0.4s; margin-left: auto;
+  transition: all 0.4s;
 }
 #banner.ok     { color: var(--green); border-color: var(--green); background: #051208; }
 #banner.warn   { color: var(--amber); border-color: var(--amber); background: #120d02; }
@@ -89,19 +92,13 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 .cue-btn:active, .cue-btn.firing {
   background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(0.96);
 }
-.key-hint { font-family: var(--mono); font-size: 10px; color: var(--muted); }
-.cue-btn:hover .key-hint  { color: var(--accent2); }
-.cue-btn.firing .key-hint { color: rgba(255,255,255,0.5); }
+.key-hint { margin-left: 5px; }
 .cue-btn.blackout {
-  grid-column: 1 / -1; background: #130407; border-color: #3d0d18;
+  width: 100%; background: #130407; border-color: #3d0d18;
   color: #c01830; font-size: 20px; letter-spacing: 5px; padding: 16px 8px 12px;
 }
 .cue-btn.blackout:hover { background: #200610; border-color: var(--accent); color: #fff; }
 .cue-btn.blackout:active, .cue-btn.blackout.firing { background: var(--accent); color: #fff; }
-.cue-btn.valmistele {
-  grid-column: 1 / -1; background: var(--surface); border-color: #2a2a1a;
-  color: var(--muted); font-size: 14px; letter-spacing: 3px; padding: 12px 8px 9px;
-}
 .cue-btn.valmistele:hover { border-color: var(--amber); color: var(--amber); background: #12100a; }
 .cue-btn.valmistele:active, .cue-btn.valmistele.firing { background: var(--amber); color: #000; border-color: var(--amber); }
 /* Speed */
@@ -171,27 +168,23 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 }
 .log-entry { font-family: var(--mono); font-size: 10px; padding: 2px 0; border-bottom: 1px solid #141420; display: flex; gap: 7px; }
 .log-entry:last-child { border-bottom: none; }
-.log-time { color: #252535; min-width: 56px; flex-shrink: 0; }
+.log-time { color: #484858; min-width: 76px; flex-shrink: 0; }
 .log-msg  { word-break: break-all; color: var(--muted); }
 .log-entry.sent .log-msg { color: var(--text); }
 .log-entry.recv .log-msg { color: var(--green); }
 .log-entry.err  .log-msg { color: var(--red); }
-/* Footer */
-footer {
-  padding: 4px 20px; border-top: 1px solid var(--border);
-  font-family: var(--mono); font-size: 8px; color: #222230;
-  letter-spacing: 2px; text-align: center; flex-shrink: 0;
-}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">
-    <span class="logo-name">ZobCore</span>
-    <span class="logo-sub">ZOB HEART CONTROL &nbsp;//&nbsp; TEKNOVERKA CORP</span>
+    <span class="logo-corp">Teknoverka</span>
+    <span class="logo-name">Zobcore</span>
   </div>
+  <div id="clock">00:00:00</div>
+  <a id="tek-link" href="tekninen-kuvaus.html">tekninen kuvaus</a>
+  <div id="kbd-indicator" title="Näppäimistöohjaus aktiivinen kun vihreä. Paina Shift varmistaaksesi.">NÄPPIS</div>
   <div id="banner" class="init">&#11044; YHDISTETÄÄN...</div>
-  <div id="kbd-indicator" title="Näppäimistöohjaus aktiivinen kun vihreä. Paina Shift varmistaaksesi.">KBD</div>
 </header>
 
 <div id="hint-bar">
@@ -211,22 +204,20 @@ footer {
     <div>
       <div class="section-label">Komennot</div>
       <div class="cue-grid">
-        <button class="cue-btn" data-action="PÄÄLLE"    data-key="p"><span>PÄÄLLE</span>   <span class="key-hint">[P]</span></button>
-        <button class="cue-btn" data-action="POIS"      data-key="o"><span>POIS</span>      <span class="key-hint">[O]</span></button>
-        <button class="cue-btn" data-action="SYKÄHDYS"  data-key="s"><span>SYKÄHDYS</span> <span class="key-hint">[S]</span></button>
-        <button class="cue-btn" data-action="NOP"       data-key="" style="visibility:hidden"></button>
-        <button class="cue-btn blackout"    data-action="BLACKOUT"    data-key="x"><span>BLACKOUT</span>    <span class="key-hint">[X]</span></button>
-        <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="t"><span>VALMISTELE</span> <span class="key-hint">[T]</span></button>
+        <button class="cue-btn" data-action="PÄÄLLE"><span>PÄÄLLE<span class="key-hint">[9]</span></span></button>
+        <button class="cue-btn" data-action="POIS"><span>POIS<span class="key-hint">[0]</span></span></button>
+        <button class="cue-btn" data-action="SYKÄHDYS" data-key="s"><span>SYKÄHDYS<span class="key-hint">[S]</span></span></button>
+        <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="t"><span>VALMISTELE<span class="key-hint">[T]</span></span></button>
       </div>
     </div>
 
     <div>
       <div class="section-label">Nopeus</div>
       <div class="speed-row">
-        <div class="speed-btn active" data-speed="0">VÄLITÖN<br><span style="font-size:8px;opacity:0.4">0ms</span></div>
-        <div class="speed-btn" data-speed="200">NOPEA<br><span style="font-size:8px;opacity:0.4">200ms</span></div>
-        <div class="speed-btn" data-speed="600">KESKI<br><span style="font-size:8px;opacity:0.4">600ms</span></div>
-        <div class="speed-btn" data-speed="1500">HIDAS<br><span style="font-size:8px;opacity:0.4">1500ms</span></div>
+        <div class="speed-btn" data-speed="0">VÄLITÖN [1]<br><span style="font-size:8px;opacity:0.4">0ms</span></div>
+        <div class="speed-btn" data-speed="200">NOPEA [2]<br><span style="font-size:8px;opacity:0.4">200ms</span></div>
+        <div class="speed-btn active" data-speed="600">KESKI [3]<br><span style="font-size:8px;opacity:0.4">600ms</span></div>
+        <div class="speed-btn" data-speed="1500">HIDAS [4]<br><span style="font-size:8px;opacity:0.4">1500ms</span></div>
       </div>
     </div>
 
@@ -256,11 +247,16 @@ footer {
           <div class="palette-swatches" id="palette-primary"></div>
         </div>
         <div class="palette-group">
-          <div class="section-label" style="margin-bottom:4px">Toinen väri</div>
+          <div class="section-label" style="margin-bottom:2px">Toinen väri</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:5px;line-height:1.4">asetettu = syke päällä<br><span style="opacity:0.6">[B] kytke / kopioi pää</span></div>
           <div class="palette-swatches" id="palette-secondary"></div>
           <button id="btn-copy-primary" style="margin-top:6px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:4px 8px;border-radius:3px;cursor:pointer;text-align:left;" onmouseover="this.style.borderColor='var(--accent2)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">= PÄÄVÄRI</button>
         </div>
       </div>
+    </div>
+
+    <div>
+      <button class="cue-btn blackout" data-action="BLACKOUT" data-key="x"><span>BLACKOUT<span class="key-hint">[X]</span></span></button>
     </div>
   </div>
 
@@ -310,8 +306,6 @@ footer {
   </div>
 </main>
 
-<footer>TEKNOVERKA CORPORATION &nbsp;&bull;&nbsp; ZOB HEART CONTROL SYSTEM &nbsp;&bull;&nbsp; ZOBCORE v1.0 &nbsp;&bull;&nbsp; <a href="tekninen-kuvaus.html" style="color:#2a2a40;text-decoration:none;" onmouseover="this.style.color='#555568'" onmouseout="this.style.color='#2a2a40'">tekninen kuvaus</a></footer>
-
 <script>
 // ── Config ──────────────────────────────────────────
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
@@ -334,7 +328,7 @@ var COLORS = [
 
 // ── State ───────────────────────────────────────────
 var state = {
-  speed:          0,
+  speed:          600,
   kirkkaus:       200,
   tempo:          80,
   primaryColor:   COLORS[0],
@@ -352,6 +346,7 @@ var state = {
 var ws = null;
 var wsTimer = null;
 var wsDelay = 1000;
+var wsConnectedAt = null;
 
 function wsConnect() {
   clearTimeout(wsTimer);
@@ -359,7 +354,8 @@ function wsConnect() {
 
   ws.onopen = function() {
     wsDelay = 1000;
-    log('Yhdistetty ZobCore-palvelimeen', 'recv');
+    wsConnectedAt = Date.now();
+    log('Yhdistetty Zobcore-palvelimeen', 'recv');
     updateHint();
     setTimeout(sendPings, 400);
   };
@@ -460,7 +456,7 @@ function cmdValmistele() {
       var c2 = state.secondaryColor;
       send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b);
     } else {
-      send('VAERI2 EI');
+      send('VAERI2 POIS');
     }
     valmistele.phase   = 'ping2';
     valmistele.pingTs2 = Date.now();
@@ -492,15 +488,15 @@ function updateValmisteleDisplay() {
   var btn = document.querySelector('[data-action="VALMISTELE"]');
   if (!btn) return;
   var sub = btn.querySelector('.valmistele-stats');
+  if (valmistele.lastTime === null) {
+    if (sub) sub.remove();
+    return;
+  }
   if (!sub) {
     sub = document.createElement('span');
     sub.className = 'valmistele-stats';
     sub.style.cssText = 'font-family:var(--mono);font-size:8px;opacity:0.6;display:block;margin-top:2px;';
     btn.appendChild(sub);
-  }
-  if (valmistele.lastTime === null) {
-    sub.textContent = '';
-    return;
   }
   var age = Math.floor((Date.now() - valmistele.lastTime) / 1000);
   var ageStr = age < 60 ? age + 's sitten' : Math.floor(age/60) + 'min sitten';
@@ -555,10 +551,14 @@ document.querySelectorAll('.cue-btn[data-key]').forEach(function(btn) {
 var kbdIndicator = document.getElementById('kbd-indicator');
 var kbdFlashTimer = null;
 
+// 9 = PÄÄLLE, 0 = POIS (only bindings for these — no P/O)
+KEY_MAP['9'] = document.querySelector('[data-action="PÄÄLLE"]');
+KEY_MAP['0'] = document.querySelector('[data-action="POIS"]');
+
 document.addEventListener('keydown', function(e) {
   if (e.target.tagName === 'INPUT') return;
 
-  // Flash KBD indicator on any key
+  // Flash NÄPPIS indicator on any key
   kbdIndicator.classList.add('active');
   clearTimeout(kbdFlashTimer);
   kbdFlashTimer = setTimeout(function() { kbdIndicator.classList.remove('active'); }, 400);
@@ -566,47 +566,103 @@ document.addEventListener('keydown', function(e) {
   // Shift = focus check only, no command
   if (e.key === 'Shift') return;
 
-  var btn = KEY_MAP[e.key.toLowerCase()];
+  // 1–4 = NOPEUS
+  var speedKeys = {'1':0,'2':1,'3':2,'4':3};
+  if (speedKeys[e.key] !== undefined) {
+    e.preventDefault();
+    if (speedBtns[speedKeys[e.key]]) speedBtns[speedKeys[e.key]].click();
+    return;
+  }
+
+  // A/D = TEMPO −5/+5
+  if (e.key === 'a' || e.key === 'd') {
+    e.preventDefault();
+    state.tempo = Math.min(180, Math.max(20, state.tempo + (e.key === 'd' ? 5 : -5)));
+    document.getElementById('tempo-val').textContent = state.tempo;
+    tempoSlider.value = state.tempo;
+    updateSliderFill(tempoSlider);
+    send('TEMPO ' + state.tempo);
+    return;
+  }
+
+  // ArrowLeft/ArrowRight = KIRKKAUS ±1 (1-step for smooth ramp on hold)
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    state.kirkkaus = Math.min(255, Math.max(0, state.kirkkaus + (e.key === 'ArrowRight' ? 1 : -1)));
+    document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
+    kirkkausSlider.value = state.kirkkaus;
+    updateSliderFill(kirkkausSlider);
+    send('KIRKKAUS ' + state.kirkkaus);
+    return;
+  }
+
+  // B = beat toggle: enable (copy primary) / disable
+  if (e.key === 'b') {
+    e.preventDefault();
+    if (state.secondaryColor !== null) disableBeat(); else enableBeat();
+    return;
+  }
+
+  var btn = KEY_MAP[e.key.toLowerCase()] || KEY_MAP[e.key];
   if (btn) { e.preventDefault(); btn.click(); }
 });
 
 // ── Speed ───────────────────────────────────────────
-document.querySelectorAll('.speed-btn').forEach(function(btn) {
+var speedBtns = document.querySelectorAll('.speed-btn');
+speedBtns.forEach(function(btn) {
   btn.addEventListener('click', function() {
-    document.querySelectorAll('.speed-btn').forEach(function(b) { b.classList.remove('active'); });
+    speedBtns.forEach(function(b) { b.classList.remove('active'); });
     btn.classList.add('active');
     state.speed = parseInt(btn.dataset.speed);
   });
 });
 
+// ── Slider throttle factory ───────────────────────────
+function makeThrottle(fn, ms) {
+  var timer = null, pending = false;
+  return function() {
+    if (timer) { pending = true; return; }
+    fn();
+    timer = setTimeout(function() { timer = null; if (pending) { pending = false; fn(); } }, ms);
+  };
+}
+
+// ── Slider fill ──────────────────────────────────────
+function updateSliderFill(el) {
+  var pct = (el.value - el.min) / (el.max - el.min) * 100;
+  el.style.background = 'linear-gradient(to right, var(--accent2) ' + pct + '%, var(--dim) ' + pct + '%)';
+}
+
 // ── Kirkkaus slider ──────────────────────────────────
-document.getElementById('kirkkaus-slider').addEventListener('input', function(e) {
+var sendKirkkaus = makeThrottle(function() { send('KIRKKAUS ' + state.kirkkaus); }, 50);
+var kirkkausSlider = document.getElementById('kirkkaus-slider');
+kirkkausSlider.addEventListener('input', function(e) {
   state.kirkkaus = parseInt(e.target.value);
   document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
+  updateSliderFill(e.target);
+  sendKirkkaus();
 });
+state.kirkkaus = parseInt(kirkkausSlider.value);
+document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
+updateSliderFill(kirkkausSlider);
 
-// ── Tempo slider ─────────────────────────────────────
-var tempoDebounceTimer = null;
-document.getElementById('tempo-slider').addEventListener('input', function(e) {
+// ── Tempo slider — throttle: send at most every 100ms even while dragging ──
+var sendTempo = makeThrottle(function() { send('TEMPO ' + state.tempo); }, 100);
+var tempoSlider = document.getElementById('tempo-slider');
+tempoSlider.addEventListener('input', function(e) {
   state.tempo = parseInt(e.target.value);
   document.getElementById('tempo-val').textContent = state.tempo;
-  clearTimeout(tempoDebounceTimer);
-  tempoDebounceTimer = setTimeout(function() {
-    send('TEMPO ' + state.tempo);
-  }, 100);
+  updateSliderFill(e.target);
+  sendTempo();
 });
+state.tempo = parseInt(tempoSlider.value);
+document.getElementById('tempo-val').textContent = state.tempo;
+updateSliderFill(tempoSlider);
 
 // ── Color palettes ───────────────────────────────────
 function buildPalette(containerId, includeNone, onSelect, getActive) {
   var container = document.getElementById(containerId);
   container.innerHTML = '';
-  if (includeNone) {
-    var none = document.createElement('div');
-    none.className = 'color-swatch none-swatch' + (getActive() === null ? ' active' : '');
-    none.title = 'Ei mitään'; none.textContent = 'EI';
-    none.addEventListener('click', function() { onSelect(null); refreshPalettes(); });
-    container.appendChild(none);
-  }
   COLORS.forEach(function(color) {
     var sw = document.createElement('div');
     sw.className = 'color-swatch' + (getActive() === color ? ' active' : '');
@@ -615,18 +671,24 @@ function buildPalette(containerId, includeNone, onSelect, getActive) {
     sw.addEventListener('click', function() {
       onSelect(color);
       refreshPalettes();
-      // Send VÄRI2 live if secondary changed
-      if (containerId === 'palette-secondary') {
-        if (color) send('VAERI2 '+color.r+','+color.g+','+color.b);
-        else send('VAERI2 EI');
-      }
-      // Send VÄRI live if primary changed
-      if (containerId === 'palette-primary') {
+      if (containerId === 'palette-secondary')
+        send('VAERI2 '+color.r+','+color.g+','+color.b);
+      if (containerId === 'palette-primary')
         send('VAERI '+color.r+','+color.g+','+color.b+' '+state.speed);
-      }
     });
     container.appendChild(sw);
   });
+  if (includeNone) {
+    var none = document.createElement('div');
+    none.className = 'color-swatch none-swatch' + (getActive() === null ? ' active' : '');
+    none.title = 'Ei toisioväriä'; none.textContent = 'POIS';
+    none.addEventListener('click', function() {
+      onSelect(null);
+      refreshPalettes();
+      send('VAERI2 POIS');
+    });
+    container.appendChild(none);
+  }
 }
 
 function refreshPalettes() {
@@ -639,13 +701,21 @@ function refreshPalettes() {
 }
 refreshPalettes();
 
-// "= PÄÄVÄRI" — copy primary to secondary, enables single-color beat mode
-document.getElementById('btn-copy-primary').addEventListener('click', function() {
+// Beat enable/disable helpers
+function enableBeat() {
+  if (!state.primaryColor) return;
   state.secondaryColor = state.primaryColor;
-  var c = state.primaryColor;
-  send('VAERI2 ' + c.r + ',' + c.g + ',' + c.b);
+  send('VAERI2 ' + state.primaryColor.r + ',' + state.primaryColor.g + ',' + state.primaryColor.b);
   refreshPalettes();
-});
+}
+function disableBeat() {
+  state.secondaryColor = null;
+  send('VAERI2 POIS');
+  refreshPalettes();
+}
+
+// "= PÄÄVÄRI" — copy primary to secondary, enables single-color beat mode
+document.getElementById('btn-copy-primary').addEventListener('click', enableBeat);
 
 // ── Pings ────────────────────────────────────────────
 function sendPings() {
@@ -659,7 +729,11 @@ setInterval(sendPings, PING_INTERVAL);
 // ── Status tick ──────────────────────────────────────
 function nodeStatus(node) {
   var p = state.pongs[node];
-  if (p.time === null) return 'unknown';
+  if (p.time === null) {
+    // Never responded — red if we've been connected long enough to expect one
+    if (wsConnectedAt !== null && (Date.now() - wsConnectedAt) > RED_AGE) return 'red';
+    return 'unknown';
+  }
   var age = Date.now() - p.time;
   if (age > RED_AGE)   return 'red';
   if (age > AMBER_AGE) return 'amber';
@@ -739,6 +813,13 @@ setInterval(function() {
   ['PROXY','ESP','ARDUINO'].forEach(function(n) {
     var s = cascadedStatus(n);
     document.getElementById('sym-' + n.toLowerCase()).textContent = statusSymbol(s);
+    // ⬜ due to parent being down — we know we can't reach this node, not just waiting
+    var parentDown = (n === 'ESP'     && nodeStatus('PROXY') !== 'ok') ||
+                     (n === 'ARDUINO' && cascadedStatus('ESP') !== 'ok');
+    if (s === 'unknown' && parentDown) {
+      document.getElementById('det-' + n.toLowerCase()).textContent = '—';
+      return;
+    }
     var rtt  = rttDisplay(n);
     var age  = ageStr(state.pongs[n].time);
     var parts = [];
@@ -758,8 +839,7 @@ function log(msg, type) {
   var entry = document.createElement('div');
   entry.className = 'log-entry ' + type;
   var now = new Date();
-  var ts = [now.getHours(), now.getMinutes(), now.getSeconds()]
-    .map(function(n) { return String(n).padStart(2,'0'); }).join(':');
+  var ts = formatHMS(now) + '.' + String(now.getMilliseconds()).padStart(3,'0');
   var t = document.createElement('span'); t.className = 'log-time'; t.textContent = ts;
   var m = document.createElement('span'); m.className = 'log-msg';  m.textContent = msg;
   entry.appendChild(t); entry.appendChild(m);
@@ -767,6 +847,19 @@ function log(msg, type) {
   while (box.children.length > 120) box.removeChild(box.firstChild);
   box.scrollTop = box.scrollHeight;
 }
+
+// ── Time formatting ────────────────────────────────────
+function formatHMS(d) {
+  return [d.getHours(), d.getMinutes(), d.getSeconds()]
+    .map(function(n) { return String(n).padStart(2,'0'); }).join(':');
+}
+
+// ── Clock ─────────────────────────────────────────────
+function updateClock() {
+  document.getElementById('clock').textContent = formatHMS(new Date());
+}
+updateClock();
+setInterval(updateClock, 1000);
 
 // ── Boot ─────────────────────────────────────────────
 wsConnect();
