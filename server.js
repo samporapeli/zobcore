@@ -11,6 +11,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const ESP_HOST  = '192.168.4.1';
 const ESP_PORT  = 9000;
 const HTTP_PORT = 3000;
+const VERSION   = require('./package.json').version;
 
 // ── LOGGING ──────────────────────────────────────────
 function ts()          { return new Date().toISOString().replace('T',' ').slice(0,23); }
@@ -20,7 +21,8 @@ function log(tag, msg) { console.log('['+ts()+'] ['+tag+'] '+msg); }
 const STATIC = {
   '/':                    'control-panel.html',
   '/index.html':          'control-panel.html',
-  '/tekninen-kuvaus.html':'docs/tekninen-kuvaus.html',
+  '/tekninen-kuvaus.html':     'docs/tekninen-kuvaus.html',
+  '/docs/tekninen-kuvaus.html':'docs/tekninen-kuvaus.html',
 };
 
 const httpServer = http.createServer((req, res) => {
@@ -43,6 +45,9 @@ const clients = new Set();
 wss.on('connection', ws => {
   clients.add(ws);
   log('WS', 'Browser connected ('+clients.size+' total)');
+  ws.send('VERSION server ser-' + VERSION);
+  // Reset TCP backoff so reconnection is fast when a client opens the panel
+  if (!tcpConnected) { clearTimeout(tcpTimer); tcpDelay = 1000; tcpTimer = setTimeout(tcpConnect, 100); }
 
   ws.on('message', data => {
     const cmd = data.toString().trim();

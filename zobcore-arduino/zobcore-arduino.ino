@@ -8,10 +8,15 @@
 //  LED pins: RGB on PWM outputs
 // ═══════════════════════════════════════════════════
 
+// ── TYPES ────────────────────────────────────────────
+// Defined first so Arduino's auto-generated prototypes can reference Color
+struct Color { uint8_t r, g, b; };
+
 // ── PIN CONFIG ───────────────────────────────────────
-const int PIN_R = 3;
-const int PIN_G = 5;
-const int PIN_B = 6;
+const int PIN_R   = 3;
+const int PIN_G   = 5;
+const int PIN_B   = 6;
+const int PIN_LED = 13; // onboard LED
 
 #define ESP_SERIAL Serial1
 
@@ -43,9 +48,6 @@ inline uint8_t applyGamma(uint8_t v) {
 inline float easeInOut(float t) {
   return 0.5f * (1.0f - cos(t * PI));
 }
-
-// ── TYPES ────────────────────────────────────────────
-struct Color { uint8_t r, g, b; };
 
 // ── STATE ────────────────────────────────────────────
 Color   colorPrimary    = {255, 20, 0};
@@ -82,6 +84,21 @@ unsigned long lastBeatMs      = 0;
 
 // Sykahdys direction
 bool sykahdysFromOff = true;
+
+// ── ONBOARD LED ──────────────────────────────────────
+unsigned long ledOffAt = 0;
+
+void ledFlash() {
+  digitalWrite(PIN_LED, HIGH);
+  ledOffAt = millis() + 80;
+}
+
+void tickLed() {
+  if (ledOffAt && millis() >= ledOffAt) {
+    digitalWrite(PIN_LED, LOW);
+    ledOffAt = 0;
+  }
+}
 
 // ── SERIAL BUFFER ────────────────────────────────────
 char    cmdBuf[128];
@@ -263,6 +280,7 @@ void processCommand(char* cmd) {
     animDuration   = ms;
     animMode       = ANIM_FADE_IN;
     isOn           = true;
+    ledFlash();
     return;
   }
 
@@ -273,6 +291,7 @@ void processCommand(char* cmd) {
     animStart      = millis();
     animDuration   = ms;
     animMode       = ANIM_FADE_OUT;
+    ledFlash();
     return;
   }
 
@@ -281,6 +300,7 @@ void processCommand(char* cmd) {
     animMode      = ANIM_NONE;
     isOn          = false;
     currentBright = 0;
+    ledFlash();
     writeColor({0,0,0}, 0);
     return;
   }
@@ -368,9 +388,10 @@ void setup() {
   Serial.begin(9600);
   ESP_SERIAL.begin(115200);
 
-  pinMode(PIN_R, OUTPUT);
-  pinMode(PIN_G, OUTPUT);
-  pinMode(PIN_B, OUTPUT);
+  pinMode(PIN_R,   OUTPUT);
+  pinMode(PIN_G,   OUTPUT);
+  pinMode(PIN_B,   OUTPUT);
+  pinMode(PIN_LED, OUTPUT);
   writeColor({0,0,0}, 0);
 
   Serial.println("Zobcore Arduino ready");
@@ -394,4 +415,5 @@ void loop() {
   }
 
   tickAnimation();
+  tickLed();
 }

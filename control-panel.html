@@ -38,6 +38,7 @@ header {
 #clock { font-family: var(--mono); font-size: 13px; color: var(--text); letter-spacing: 2px; margin-left: auto; }
 #tek-link { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-decoration: none; }
 #tek-link:hover { color: var(--text); }
+#tek-link::after { content: ' ↗'; opacity: 0.5; }
 #banner {
   font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
   padding: 5px 14px; border-radius: 3px; border: 1px solid var(--border);
@@ -179,10 +180,13 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 <header>
   <div class="logo">
     <span class="logo-corp">Teknoverka</span>
-    <span class="logo-name">Zobcore</span>
+    <div style="display:flex;align-items:baseline;gap:7px">
+      <span class="logo-name">Zobcore</span>
+      <span id="cp-version" style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px"></span>
+    </div>
   </div>
   <div id="clock">00:00:00</div>
-  <a id="tek-link" href="tekninen-kuvaus.html">tekninen kuvaus</a>
+  <a id="tek-link" href="docs/tekninen-kuvaus.html" target="_blank">tekninen kuvaus</a>
   <div id="kbd-indicator" title="Näppäimistöohjaus aktiivinen kun vihreä. Paina Shift varmistaaksesi.">NÄPPIS</div>
   <div id="banner" class="init">&#11044; YHDISTETÄÄN...</div>
 </header>
@@ -268,7 +272,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
         <div class="chain-node">
           <div class="node-symbol" id="sym-proxy">&#11036;</div>
           <div class="node-info">
-            <div class="node-name">Server</div>
+            <div class="node-name">Server <span id="server-version" style="font-size:9px;color:var(--muted);letter-spacing:1px;font-family:var(--mono);text-transform:none"></span></div>
             <div class="node-detail" id="det-proxy">odottaa...</div>
           </div>
         </div>
@@ -300,7 +304,12 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     </div>
 
     <div class="log-wrap">
-      <div class="section-label">Viestiloki</div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px">
+        <div class="section-label" style="margin-bottom:0">Viestiloki</div>
+        <label style="font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;user-select:none">
+          <input type="checkbox" id="log-ping-toggle" style="margin-right:3px;accent-color:var(--accent2)">ping
+        </label>
+      </div>
       <div class="log-box" id="log-box"></div>
     </div>
   </div>
@@ -308,12 +317,13 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
+var CP_VERSION    = '1.0.0';
+document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
 var AMBER_LATENCY_PROXY   = 100;
 var AMBER_LATENCY_TOTAL   = 200;
-var AMBER_AGE    = 5000;
-var RED_AGE      = 15000;
+var RED_AGE      = 2000;
 
 var COLORS = [
   { name:'Lämmin punainen', r:255, g:20,  b:0   },
@@ -373,9 +383,12 @@ function wsConnect() {
   };
 }
 
+var logPingToggle = document.getElementById('log-ping-toggle');
+
 function send(cmd) {
   if (!ws || ws.readyState !== 1) {
-    log('EI LÄHETETTY (ei yhteyttä): ' + cmd, 'err');
+    if (cmd.indexOf('PING') !== 0 || logPingToggle.checked)
+      log('EI LÄHETETTY (ei yhteyttä): ' + cmd, 'err');
     return;
   }
   ws.send(cmd);
@@ -384,10 +397,19 @@ function send(cmd) {
     state.lastCmdText = cmd;
     state.lastCmdTime = Date.now();
     document.getElementById('last-cmd').textContent = cmd;
+  } else if (logPingToggle.checked) {
+    log(cmd, 'sent');
   }
 }
 
 function handleMessage(msg) {
+  // VERSION server <v>
+  var verMatch = msg.match(/^VERSION server (.+)$/);
+  if (verMatch) {
+    document.getElementById('server-version').textContent = verMatch[1];
+    return;
+  }
+
   // PONG PROXY <ts>, PONG ESP <ts>, PONG ARDUINO <ts>
   var pongMatch = msg.match(/^PONG (PROXY|ESP|ARDUINO) (\d+)$/);
   if (pongMatch) {
@@ -398,23 +420,22 @@ function handleMessage(msg) {
     state.pongs[node].rtt  = rtt;
     updateHint();
     if (node === 'ARDUINO') handleValmistelePong(sentAt);
-    return; // don't log PONGs
+    if (logPingToggle.checked) log(msg, 'recv');
+    return;
   }
   log(msg, 'recv');
 }
 
 // ── Hint bar ─────────────────────────────────────────
 function updateHint() {
-  var wsUp = ws && ws.readyState === 1;
-  var espResponded = state.pongs.ESP.time !== null;
-  var bar = document.getElementById('hint-bar');
-  if (espResponded) {
-    bar.classList.add('hidden');
-    return;
+  var wsUp  = ws && ws.readyState === 1;
+  var espOk = cascadedStatus('ESP') === 'ok';
+  var bar   = document.getElementById('hint-bar');
+  bar.classList.toggle('hidden', espOk);
+  if (!espOk) {
+    document.getElementById('hint-server').classList.toggle('hidden', wsUp);
+    document.getElementById('hint-wifi').classList.toggle('hidden', !wsUp);
   }
-  bar.classList.remove('hidden');
-  document.getElementById('hint-server').classList.toggle('hidden', wsUp);
-  document.getElementById('hint-wifi').classList.toggle('hidden', !wsUp);
 }
 
 // ── Commands ────────────────────────────────────────
@@ -549,19 +570,19 @@ document.querySelectorAll('.cue-btn[data-key]').forEach(function(btn) {
 });
 
 var kbdIndicator = document.getElementById('kbd-indicator');
-var kbdFlashTimer = null;
 
 // 9 = PÄÄLLE, 0 = POIS (only bindings for these — no P/O)
 KEY_MAP['9'] = document.querySelector('[data-action="PÄÄLLE"]');
 KEY_MAP['0'] = document.querySelector('[data-action="POIS"]');
 
+document.addEventListener('keyup', function() {
+  kbdIndicator.classList.remove('active');
+});
+
 document.addEventListener('keydown', function(e) {
   if (e.target.tagName === 'INPUT') return;
 
-  // Flash NÄPPIS indicator on any key
   kbdIndicator.classList.add('active');
-  clearTimeout(kbdFlashTimer);
-  kbdFlashTimer = setTimeout(function() { kbdIndicator.classList.remove('active'); }, 400);
 
   // Shift = focus check only, no command
   if (e.key === 'Shift') return;
@@ -719,10 +740,9 @@ document.getElementById('btn-copy-primary').addEventListener('click', enableBeat
 
 // ── Pings ────────────────────────────────────────────
 function sendPings() {
-  var ts = Date.now();
-  send('PING PROXY '   + ts);
-  send('PING ESP '     + ts);
-  send('PING ARDUINO ' + ts);
+  send('PING PROXY '   + Date.now());
+  setTimeout(function() { send('PING ESP '     + Date.now()); }, 100);
+  setTimeout(function() { send('PING ARDUINO ' + Date.now()); }, 200);
 }
 setInterval(sendPings, PING_INTERVAL);
 
@@ -730,14 +750,19 @@ setInterval(sendPings, PING_INTERVAL);
 function nodeStatus(node) {
   var p = state.pongs[node];
   if (p.time === null) {
-    // Never responded — red if we've been connected long enough to expect one
     if (wsConnectedAt !== null && (Date.now() - wsConnectedAt) > RED_AGE) return 'red';
     return 'unknown';
   }
-  var age = Date.now() - p.time;
-  if (age > RED_AGE)   return 'red';
-  if (age > AMBER_AGE) return 'amber';
+  if (Date.now() - p.time > RED_AGE) return 'red';
   return 'ok';
+}
+
+function nodeLatencyAmber(node) {
+  var p = state.pongs[node];
+  if (p.rtt === null || nodeStatus(node) !== 'ok') return false;
+  if (node === 'PROXY'   && p.rtt > AMBER_LATENCY_PROXY)  return true;
+  if (node === 'ARDUINO' && p.rtt > AMBER_LATENCY_TOTAL)  return true;
+  return false;
 }
 
 function cascadedStatus(node) {
@@ -761,10 +786,9 @@ function statusSymbol(s) {
 
 function rttDisplay(node) {
   var p = state.pongs[node];
-  if (p.rtt === null) return '';
+  if (p.rtt === null || nodeStatus(node) !== 'ok') return '';
   var rtt = p.rtt;
-  // Per-leg: subtract previous node rtt
-  if (node === 'ESP' && state.pongs.PROXY.rtt !== null)
+  if (node === 'ESP'     && state.pongs.PROXY.rtt !== null)
     rtt = Math.max(0, p.rtt - state.pongs.PROXY.rtt);
   if (node === 'ARDUINO' && state.pongs.ESP.rtt !== null)
     rtt = Math.max(0, p.rtt - state.pongs.ESP.rtt);
@@ -781,20 +805,15 @@ function ageStr(t) {
 
 function updateBanner() {
   var el = document.getElementById('banner');
-  var arduinoS  = cascadedStatus('ARDUINO');
-  var espS      = cascadedStatus('ESP');
-  var proxyS    = cascadedStatus('PROXY');
-
-  // Check latency amber condition
-  var latencyWarn = false;
-  if (state.pongs.PROXY.rtt !== null && state.pongs.PROXY.rtt > AMBER_LATENCY_PROXY) latencyWarn = true;
-  if (state.pongs.ARDUINO.rtt !== null && state.pongs.ARDUINO.rtt > AMBER_LATENCY_TOTAL) latencyWarn = true;
+  var arduinoS = cascadedStatus('ARDUINO');
+  var proxyS   = cascadedStatus('PROXY');
+  var latencyWarn = nodeLatencyAmber('PROXY') || nodeLatencyAmber('ARDUINO');
 
   if (arduinoS === 'ok' && !latencyWarn) {
-    el.className = 'ok'; el.textContent = '\u2B24 YHTEYS OK';
+    var totalRtt = state.pongs.ARDUINO.rtt;
+    var rttSuffix = (totalRtt !== null) ? '  ' + totalRtt + 'ms RTT' : '';
+    el.className = 'ok'; el.textContent = '\u2B24 YHTEYS OK' + rttSuffix;
   } else if (arduinoS === 'ok' && latencyWarn) {
-    el.className = 'warn'; el.textContent = '\u2B24 HEIKKO YHTEYS';
-  } else if (arduinoS === 'amber' || espS === 'amber' || proxyS === 'amber') {
     el.className = 'warn'; el.textContent = '\u2B24 HEIKKO YHTEYS';
   } else if (proxyS === 'unknown') {
     el.className = 'init'; el.textContent = '\u2B24 YHDISTETÄÄN...';
@@ -812,7 +831,8 @@ function renderLastCmdTime() {
 setInterval(function() {
   ['PROXY','ESP','ARDUINO'].forEach(function(n) {
     var s = cascadedStatus(n);
-    document.getElementById('sym-' + n.toLowerCase()).textContent = statusSymbol(s);
+    var sym = (s === 'ok' && nodeLatencyAmber(n)) ? 'amber' : s;
+    document.getElementById('sym-' + n.toLowerCase()).textContent = statusSymbol(sym);
     // ⬜ due to parent being down — we know we can't reach this node, not just waiting
     var parentDown = (n === 'ESP'     && nodeStatus('PROXY') !== 'ok') ||
                      (n === 'ARDUINO' && cascadedStatus('ESP') !== 'ok');

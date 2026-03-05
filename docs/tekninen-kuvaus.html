@@ -6,14 +6,14 @@
 <title>Zobcore — Tekninen kuvaus</title>
 <style>
 :root {
-  --bg:      #f8f7f4;
-  --surface: #ffffff;
-  --border:  #ddd;
-  --text:    #1a1a1a;
-  --muted:   #666;
+  --bg:      #0a0a0c;
+  --surface: #111116;
+  --dim:     #1a1a24;
+  --border:  #1e1e2e;
+  --text:    #c8c8d8;
+  --muted:   #555568;
   --accent:  #c01830;
-  --code-bg: #1e1e2a;
-  --code-fg: #c8c8d8;
+  --accent2: #4060c0;
   --mono: 'SF Mono', 'Cascadia Code', 'Fira Mono', 'DejaVu Sans Mono', monospace;
   --sans: 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif;
 }
@@ -27,48 +27,54 @@ body {
   padding: 0 0 60px 0;
 }
 header {
-  background: #0a0a0c;
-  color: #c8c8d8;
-  padding: 28px 48px;
-  border-bottom: 3px solid var(--accent);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
-.header-title { font-size: 28px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--accent); }
-.header-sub   { font-family: var(--mono); font-size: 11px; color: #555568; letter-spacing: 2px; margin-top: 4px; }
-.header-back  { font-family: var(--mono); font-size: 11px; color: #555568; text-decoration: none; margin-top: 12px; display: inline-block; letter-spacing: 1px; }
-.header-back:hover { color: var(--accent); }
+.logo { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.logo-corp { font-family: var(--sans); font-weight: 700; font-size: 9px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; line-height: 1; }
+.logo-name { font-weight: 700; font-size: 19px; letter-spacing: 5px; color: var(--accent); text-transform: uppercase; line-height: 1; }
+.header-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; }
 main { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
-h2 { font-size: 20px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); margin: 48px 0 16px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-h3 { font-size: 15px; font-weight: 700; margin: 24px 0 8px 0; text-transform: uppercase; letter-spacing: 1px; color: #333; }
+h2 { font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin: 48px 0 16px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+h3 { font-size: 12px; font-weight: 700; margin: 24px 0 8px 0; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); }
 p  { margin: 0 0 12px 0; }
 ul, ol { margin: 0 0 12px 24px; }
 li { margin-bottom: 4px; }
-code { font-family: var(--mono); font-size: 13px; background: #eee; padding: 1px 5px; border-radius: 3px; }
+strong { color: var(--text); }
+code { font-family: var(--mono); font-size: 13px; background: var(--dim); color: var(--text); padding: 1px 5px; border-radius: 3px; }
 pre {
-  background: var(--code-bg); color: var(--code-fg);
+  background: var(--surface); color: var(--text);
   font-family: var(--mono); font-size: 13px; line-height: 1.6;
-  padding: 18px 20px; border-radius: 4px; overflow-x: auto; margin: 12px 0 20px 0;
+  padding: 18px 20px; border-radius: 4px; border: 1px solid var(--border);
+  overflow-x: auto; margin: 12px 0 20px 0;
 }
-pre .comment { color: #555568; }
+pre .comment { color: var(--muted); }
 table { width: 100%; border-collapse: collapse; margin: 12px 0 20px 0; font-size: 14px; }
-th { background: #eee; text-align: left; padding: 8px 12px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; border: 1px solid var(--border); }
+th { background: var(--dim); text-align: left; padding: 8px 12px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; border: 1px solid var(--border); color: var(--muted); }
 td { padding: 8px 12px; border: 1px solid var(--border); vertical-align: top; }
-td code { background: #f0f0f0; }
-tr:nth-child(even) td { background: #fafafa; }
-.flow { background: var(--code-bg); color: var(--code-fg); font-family: var(--mono); font-size: 13px; padding: 20px 24px; border-radius: 4px; margin: 12px 0 20px 0; line-height: 2; }
+td code { background: var(--dim); }
+tr:nth-child(even) td { background: var(--surface); }
+.flow { background: var(--surface); color: var(--text); font-family: var(--mono); font-size: 13px; padding: 20px 24px; border-radius: 4px; border: 1px solid var(--border); margin: 12px 0 20px 0; line-height: 2; }
 .flow .node  { color: #80a8ff; font-weight: bold; }
-.flow .arrow { color: #555568; }
+.flow .arrow { color: var(--muted); }
 .flow .proto { color: #80d0a0; font-size: 11px; }
-.warn { background: #fff8e6; border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0 20px 0; font-size: 14px; }
-.note { background: #f0f4ff; border-left: 3px solid #4060c0; padding: 10px 14px; margin: 12px 0 20px 0; font-size: 14px; }
+.warn { background: #1a1008; border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0 20px 0; font-size: 14px; }
+.note { background: #0a0e1a; border-left: 3px solid var(--accent2); padding: 10px 14px; margin: 12px 0 20px 0; font-size: 14px; }
 .wiring-table td:first-child { font-family: var(--mono); font-size: 13px; font-weight: bold; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-title">Zobcore</div>
-  <div class="header-sub">TEKNINEN KUVAUS &nbsp;//&nbsp; TEKNOVERKA CORPORATION</div>
-  <a class="header-back" href="../control-panel.html">← Takaisin ohjausnäkymään</a>
+  <div class="logo">
+    <span class="logo-corp">Teknoverka</span>
+    <span class="logo-name">Zobcore</span>
+  </div>
+  <span class="header-label">tekninen kuvaus</span>
 </header>
 
 <main>
@@ -84,9 +90,9 @@ Kaikki kerrokset käyttävät samaa tekstipohjaista komentoprotokollaa.</p>
   <span class="arrow">↕</span> <span class="proto">WebSocket  ws://localhost:3000</span>
 <span class="node">Serveri</span>   <span class="arrow">  (server.js)</span>
   <span class="arrow">↕</span> <span class="proto">TCP socket  192.168.4.1:9000</span>
-<span class="node">ESP8266 (ESP-01)</span>  <span class="arrow">  (esp/zobcore-esp.ino, WiFi AP)</span>
+<span class="node">ESP8266 (ESP-01)</span>  <span class="arrow">  (zobcore-esp/zobcore-esp.ino, WiFi AP)</span>
   <span class="arrow">↕</span> <span class="proto">Serial UART 115200 baud  +  SparkFun Logic Level Converter</span>
-<span class="node">Arduino Micro</span>     <span class="arrow">  (arduino/zobcore-arduino.ino)</span>
+<span class="node">Arduino Micro</span>     <span class="arrow">  (zobcore-arduino/zobcore-arduino.ino)</span>
   <span class="arrow">↕</span> <span class="proto">PWM analogWrite (pins 3, 5, 6)</span>
 <span class="node">SparkFun PicoBuck</span> <span class="arrow">  (LED driver, constant current)</span>
   <span class="arrow">↓</span>
@@ -241,12 +247,12 @@ laittaa molemmille kanaville selkeyden ja turvallisuuden vuoksi.</p>
 <table class="wiring-table">
   <tr><th>LLC-pinni</th><th>Kytketään</th><th>Kuvaus</th></tr>
   <tr><td>HV</td><td>Arduino 5V</td><td>Korkean puolen käyttöjännite</td></tr>
-  <tr><td>LV</td><td>ESP-01 3.3V</td><td>Matalan puolen käyttöjännite</td></tr>
+  <tr><td>LV</td><td>Arduino 3.3V</td><td>Matalan puolen käyttöjännite — sama kisko kuin ESP VCC</td></tr>
   <tr><td>GND</td><td>GND (yhteinen)</td><td>Yhteinen maa — molemmat puolet</td></tr>
-  <tr><td>HV1 (TX)</td><td>Arduino pin 1 (TX1)</td><td>Arduino lähettää → ESP vastaanottaa</td></tr>
-  <tr><td>LV1 (TX)</td><td>ESP-01 RX</td><td>Muunnettu 3.3V signaali ESP:lle</td></tr>
-  <tr><td>LV2 (RX)</td><td>ESP-01 TX</td><td>ESP lähettää</td></tr>
-  <tr><td>HV2 (RX)</td><td>Arduino pin 0 (RX1)</td><td>Arduino vastaanottaa</td></tr>
+  <tr><td>HV TX1</td><td>Arduino pin 1 (TX1)</td><td>Arduino lähettää → ESP vastaanottaa</td></tr>
+  <tr><td>LV TX1</td><td>ESP-01 RX</td><td>Sama kanava, matalan puolen liitin — nimeäminen Arduinon TX1-pinnin mukaan</td></tr>
+  <tr><td>LV RX0</td><td>ESP-01 TX</td><td>Sama kanava, matalan puolen liitin — nimeäminen Arduinon RX0-pinnin mukaan</td></tr>
+  <tr><td>HV RX0</td><td>Arduino pin 0 (RX1)</td><td>ESP lähettää → Arduino vastaanottaa</td></tr>
 </table>
 
 <h3>ESP-01 kytkentä</h3>
@@ -255,8 +261,8 @@ laittaa molemmille kanaville selkeyden ja turvallisuuden vuoksi.</p>
   <tr><td>VCC</td><td>Arduino 3.3V</td><td>Käyttöjännite — EI 5V</td></tr>
   <tr><td>GND</td><td>GND</td><td>Yhteinen maa</td></tr>
   <tr><td>CH_PD (EN)</td><td>3.3V</td><td>Pidettävä HIGH — muuten ESP ei käynnisty</td></tr>
-  <tr><td>TX</td><td>LLC LV2</td><td>ESP lähettää → LLC → Arduino RX1</td></tr>
-  <tr><td>RX</td><td>LLC LV1</td><td>Arduino TX1 → LLC → ESP vastaanottaa</td></tr>
+  <tr><td>TX</td><td>LLC LV RX0</td><td>ESP lähettää → LLC → Arduino RX1</td></tr>
+  <tr><td>RX</td><td>LLC LV TX1 + 10kΩ → 3.3V</td><td>Arduino TX1 → LLC → ESP vastaanottaa. Pull-up tarvitaan: Arduino TX on LOW ennen Serial1.begin(), mikä voi ajaa ESP:n boot-tilaan.</td></tr>
   <tr><td>GPIO0</td><td>Irti</td><td>Irti = normaalikäynnistys. GND = ohjelmointitila.</td></tr>
   <tr><td>GPIO2</td><td>Irti</td><td>Jätä irti</td></tr>
   <tr><td>RST</td><td>Irti</td><td>Irti tai painike GND:hen resetointia varten</td></tr>
@@ -292,14 +298,15 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
   │      ├── (sisäinen regu) → 5V-kisko
   │      │     ├── 3.3V-pinni → ESP-01 VCC
   │      │     │                ESP-01 CH_PD
+  │      │     │                LLC LV
   │      │     ├── LLC HV
   │      │     └── (logiikkajännite muualle)
   │      ├── GND ─────────────────────────── yhteinen maa kaikille
   │      │
-  │      │   Serial1 TX (pin 1) → LLC HV1
-  │      │                        LLC LV1 → ESP-01 RX
-  │      │   Serial1 RX (pin 0) ← LLC HV2
-  │      │                        LLC LV2 ← ESP-01 TX
+  │      │   Serial1 TX (pin 1) → LLC HV TX1
+  │      │                        LLC LV TX1 → ESP-01 RX
+  │      │   Serial1 RX (pin 0) ← LLC HV RX0
+  │      │                        LLC LV RX0 ← ESP-01 TX
   │      │
   │      │   pin 3 (PWM) ──────────────────→ PicoBuck PWM0
   │      │   pin 5 (PWM) ──────────────────→ PicoBuck PWM1
@@ -318,9 +325,9 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 ├── docs/
 │   ├── zobcore-plan.md
 │   └── tekninen-kuvaus.html  <span class="comment"># Tämä tiedosto</span>
-├── arduino/
+├── zobcore-arduino/
 │   └── zobcore-arduino.ino   <span class="comment"># Arduino-sketch</span>
-└── esp/
+└── zobcore-esp/
     └── zobcore-esp.ino       <span class="comment"># ESP8266-sketch</span></pre>
 
 <h2>Vianmääritys</h2>
