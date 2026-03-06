@@ -5,7 +5,7 @@
 //  Hardware: Arduino Micro
 //  Serial  (USB):           debug output (9600)
 //  Serial1 (pins 0/1 RX/TX): ESP8266 at 115200
-//  LED pins: RGB on PWM outputs
+//  LED pins: RGB on PWM outputs via SparkFun PicoBuck
 // ═══════════════════════════════════════════════════
 
 // ── TYPES ────────────────────────────────────────────
@@ -53,6 +53,7 @@ inline float easeInOut(float t) {
 Color   colorPrimary    = {255, 20, 0};
 Color   colorSecondary  = {0, 0, 0};
 bool    hasSecondary    = false;
+bool    beatEnabled     = false;   // separate from hasSecondary
 uint8_t brightness      = 200;
 
 Color   currentColor    = {0, 0, 0};
@@ -66,6 +67,7 @@ enum AnimMode {
   ANIM_FADE_OUT,
   ANIM_COLOR_CHANGE,
   ANIM_SYKAEHDYS,
+  ANIM_SYKAEHDYS2,
   ANIM_BEAT
 };
 
@@ -79,8 +81,9 @@ uint8_t fadeFromBright  = 0;
 uint8_t fadeToBright    = 0;
 
 // Beat state
-unsigned long beatIntervalMs  = 750; // 80 BPM default
-unsigned long lastBeatMs      = 0;
+unsigned long beatIntervalMs = 750; // 80 BPM default
+unsigned long lastBeatMs     = 0;
+bool          beatStopping   = false;
 
 // Sykahdys direction
 bool sykahdysFromOff = true;
@@ -105,11 +108,13 @@ char    cmdBuf[128];
 uint8_t cmdBufIdx = 0;
 
 // ── RENDER ───────────────────────────────────────────
+// Brightness and color are gamma-corrected independently so all
+// channels reach zero at the same brightness value.
 void writeColor(Color c, uint8_t bright) {
-  float scale = bright / 255.0f;
-  analogWrite(PIN_R, applyGamma((uint8_t)(c.r * scale)));
-  analogWrite(PIN_G, applyGamma((uint8_t)(c.g * scale)));
-  analogWrite(PIN_B, applyGamma((uint8_t)(c.b * scale)));
+  float scale = applyGamma(bright) / 255.0f;
+  analogWrite(PIN_R, (uint8_t)(applyGamma(c.r) * scale + 0.5f));
+  analogWrite(PIN_G, (uint8_t)(applyGamma(c.g) * scale + 0.5f));
+  analogWrite(PIN_B, (uint8_t)(applyGamma(c.b) * scale + 0.5f));
 }
 
 Color blendColor(Color a, Color b, float t) {
@@ -120,57 +125,64 @@ Color blendColor(Color a, Color b, float t) {
   };
 }
 
-// ── BEAT TICK ────────────────────────────────────────
-// Imitates a real heartbeat: two quick pulses per cycle (lub-dub).
-// Pulse 1 (lub): secondary color (or primary if no secondary), shorter & softer
-// Pulse 2 (dub): primary color, slightly longer & stronger
-// Then fades to black until next cycle.
+// ── BEAT ENVELOPE ────────────────────────────────────
+// Shared by ANIM_BEAT (continuous) and ANIM_SYKAEHDYS2 (one-shot).
 //
 // Timing within one beatIntervalMs cycle (proportions):
-//   0–15%   lub attack+decay   (secondary)
+//   0–15%   lub attack+decay   (secondary color, softer)
 //   15–20%  gap
-//   20–45%  dub attack+decay   (primary)
-//   45–100% silence to black
-
-void tickBeat(unsigned long now) {
-  unsigned long beatPos = (now - lastBeatMs) % beatIntervalMs;
-
-  // Phase boundaries in ms
-  unsigned long lubEnd    = beatIntervalMs * 0.15f;
-  unsigned long gapEnd    = beatIntervalMs * 0.20f;
-  unsigned long dubEnd    = beatIntervalMs * 0.45f;
+//   20–45%  dub attack+decay   (primary color, full brightness)
+//   45–100% silence
+void writeBeatFrame(unsigned long beatPos) {
+  unsigned long lubEnd = (unsigned long)(beatIntervalMs * 0.15f);
+  unsigned long gapEnd = (unsigned long)(beatIntervalMs * 0.20f);
+  unsigned long dubEnd = (unsigned long)(beatIntervalMs * 0.45f);
 
   float envelope = 0.0f;
   Color beatColor = colorPrimary;
 
   if (beatPos < lubEnd) {
-    // Lub: secondary color (softer — 70% brightness peak)
     float t = (float)beatPos / lubEnd;
     if (t < 0.3f)
-      envelope = (t / 0.3f) * 0.7f;            // quick attack to 70%
+      envelope = (t / 0.3f) * 0.7f;
     else
-      envelope = 0.7f * (1.0f - pow((t - 0.3f) / 0.7f, 1.5f)); // smooth decay
+      envelope = 0.7f * (1.0f - pow((t - 0.3f) / 0.7f, 1.5f));
     beatColor = hasSecondary ? colorSecondary : colorPrimary;
 
   } else if (beatPos < gapEnd) {
-    // Gap between lub and dub
     envelope = 0.0f;
 
   } else if (beatPos < dubEnd) {
-    // Dub: primary color (stronger — full brightness)
     float t = (float)(beatPos - gapEnd) / (dubEnd - gapEnd);
     if (t < 0.25f)
-      envelope = pow(t / 0.25f, 0.4f);          // sharp attack
+      envelope = pow(t / 0.25f, 0.4f);
     else
-      envelope = 1.0f - pow((t - 0.25f) / 0.75f, 2.0f); // smooth decay
+      envelope = 1.0f - pow((t - 0.25f) / 0.75f, 2.0f);
     beatColor = colorPrimary;
 
   } else {
-    // Silence: black until next beat
     envelope = 0.0f;
   }
 
   writeColor(beatColor, (uint8_t)(brightness * envelope));
+}
+
+// ── BEAT TICK ────────────────────────────────────────
+void tickBeat(unsigned long now) {
+  unsigned long beatPos = (now - lastBeatMs) % beatIntervalMs;
+  writeBeatFrame(beatPos);
+
+  // Graceful stop: cut to black once we enter the silence phase
+  if (beatStopping) {
+    unsigned long dubEnd = (unsigned long)(beatIntervalMs * 0.45f);
+    if (beatPos >= dubEnd) {
+      writeColor({0, 0, 0}, 0);
+      isOn          = false;
+      currentBright = 0;
+      animMode      = ANIM_NONE;
+      beatStopping  = false;
+    }
+  }
 }
 
 // ── ANIMATION TICK ────────────────────────────────────
@@ -190,11 +202,12 @@ void tickAnimation() {
     currentColor  = fadeToColor;
     currentBright = bright;
     if (t >= 1.0f) {
-      isOn = true;
+      isOn          = true;
       currentBright = fadeToBright;
-      if (hasSecondary) {
-        animMode = ANIM_BEAT;
+      if (beatEnabled) {
+        animMode   = ANIM_BEAT;
         lastBeatMs = now;
+        beatStopping = false;
       } else {
         animMode = ANIM_NONE;
       }
@@ -206,10 +219,10 @@ void tickAnimation() {
     writeColor(currentColor, bright);
     currentBright = bright;
     if (t >= 1.0f) {
-      isOn = false;
-      animMode = ANIM_NONE;
+      isOn          = false;
+      animMode      = ANIM_NONE;
       currentBright = 0;
-      writeColor({0,0,0}, 0);
+      writeColor({0, 0, 0}, 0);
     }
   }
 
@@ -219,12 +232,16 @@ void tickAnimation() {
     currentColor = blended;
     if (t >= 1.0f) {
       currentColor = fadeToColor;
-      animMode = ANIM_NONE;
+      if (beatEnabled && isOn) {
+        animMode = ANIM_BEAT;
+        // Keep lastBeatMs unchanged for continuity
+      } else {
+        animMode = ANIM_NONE;
+      }
     }
   }
 
   else if (animMode == ANIM_SYKAEHDYS) {
-    // First 10% = sharp attack, remaining 90% = smooth decay
     float envelope;
     if (t < 0.1f) {
       envelope = t / 0.1f;
@@ -234,21 +251,31 @@ void tickAnimation() {
     }
 
     if (sykahdysFromOff) {
-      // OFF: flash to primary color then back to dark
       writeColor(colorPrimary, (uint8_t)(brightness * envelope));
     } else {
-      // ON: flash to dark then back to current color
       writeColor(currentColor, (uint8_t)(currentBright * (1.0f - envelope)));
     }
 
     if (t >= 1.0f) {
       if (sykahdysFromOff) {
-        writeColor({0,0,0}, 0);
+        writeColor({0, 0, 0}, 0);
         currentBright = 0;
       } else {
         writeColor(currentColor, currentBright);
       }
       animMode = ANIM_NONE;
+    }
+  }
+
+  else if (animMode == ANIM_SYKAEHDYS2) {
+    unsigned long elapsed = now - animStart;
+    if (elapsed >= beatIntervalMs) {
+      // One-shot complete: restore output
+      if (isOn) writeColor(currentColor, currentBright);
+      else      writeColor({0, 0, 0}, 0);
+      animMode = ANIM_NONE;
+    } else {
+      writeBeatFrame(elapsed);
     }
   }
 
@@ -272,14 +299,26 @@ void processCommand(char* cmd) {
   // PAEAELLE <ms>
   if (strncmp(cmd, "PAEAELLE ", 9) == 0) {
     unsigned long ms = atol(cmd + 9);
-    fadeFromColor  = currentColor;
-    fadeToColor    = colorPrimary;
-    fadeFromBright = currentBright;
-    fadeToBright   = brightness;
-    animStart      = millis();
-    animDuration   = ms;
-    animMode       = ANIM_FADE_IN;
-    isOn           = true;
+    if (beatEnabled) {
+      // Skip fade — go straight to beat
+      if (animMode != ANIM_BEAT) {
+        isOn          = true;
+        currentColor  = colorPrimary;
+        currentBright = brightness;
+        animMode      = ANIM_BEAT;
+        lastBeatMs    = millis();
+        beatStopping  = false;
+      }
+    } else {
+      fadeFromColor  = currentColor;
+      fadeToColor    = colorPrimary;
+      fadeFromBright = currentBright;
+      fadeToBright   = brightness;
+      animStart      = millis();
+      animDuration   = ms;
+      animMode       = ANIM_FADE_IN;
+      isOn           = true;
+    }
     ledFlash();
     return;
   }
@@ -287,10 +326,15 @@ void processCommand(char* cmd) {
   // POIS <ms>
   if (strncmp(cmd, "POIS ", 5) == 0) {
     unsigned long ms = atol(cmd + 5);
-    fadeFromBright = currentBright;
-    animStart      = millis();
-    animDuration   = ms;
-    animMode       = ANIM_FADE_OUT;
+    if (animMode == ANIM_BEAT) {
+      // Graceful stop: finish current beat cycle then cut to black
+      beatStopping = true;
+    } else {
+      fadeFromBright = currentBright;
+      animStart      = millis();
+      animDuration   = ms;
+      animMode       = ANIM_FADE_OUT;
+    }
     ledFlash();
     return;
   }
@@ -300,18 +344,49 @@ void processCommand(char* cmd) {
     animMode      = ANIM_NONE;
     isOn          = false;
     currentBright = 0;
+    beatStopping  = false;
     ledFlash();
-    writeColor({0,0,0}, 0);
+    writeColor({0, 0, 0}, 0);
     return;
   }
 
   // SYKAEHDYS <ms>
-  if (strncmp(cmd, "SYKAEHDYS ", 9) == 0) {
-    unsigned long ms = atol(cmd + 9);
+  if (strncmp(cmd, "SYKAEHDYS ", 10) == 0) {
+    unsigned long ms = atol(cmd + 10);
     sykahdysFromOff = !isOn;
     animStart       = millis();
     animDuration    = ms;
     animMode        = ANIM_SYKAEHDYS;
+    return;
+  }
+
+  // SYKAEHDYS2 — one-shot lub-dub
+  if (strcmp(cmd, "SYKAEHDYS2") == 0) {
+    if (animMode == ANIM_NONE) {
+      animStart = millis();
+      animMode  = ANIM_SYKAEHDYS2;
+    }
+    return;
+  }
+
+  // SYKE PAEAELLE — enable beat (independent of secondary color)
+  if (strcmp(cmd, "SYKE PAEAELLE") == 0) {
+    beatEnabled = true;
+    if (animMode == ANIM_BEAT) {
+      beatStopping = false; // cancel any pending stop
+    } else if (isOn && animMode == ANIM_NONE) {
+      animMode   = ANIM_BEAT;
+      lastBeatMs = millis();
+    }
+    return;
+  }
+
+  // SYKE POIS — disable beat gracefully
+  if (strcmp(cmd, "SYKE POIS") == 0) {
+    beatEnabled = false;
+    if (animMode == ANIM_BEAT) {
+      beatStopping = true;
+    }
     return;
   }
 
@@ -326,7 +401,10 @@ void processCommand(char* cmd) {
         (uint8_t)constrain(b, 0, 255)
       };
       colorPrimary = newColor;
-      if (isOn && animMode != ANIM_FADE_IN && animMode != ANIM_FADE_OUT) {
+      // Don't interrupt beat — tickBeat picks up colorPrimary immediately.
+      // For non-beat static-on, do a color change animation.
+      if (isOn && animMode != ANIM_FADE_IN && animMode != ANIM_FADE_OUT
+                && animMode != ANIM_BEAT) {
         fadeFromColor = currentColor;
         fadeToColor   = newColor;
         animStart     = millis();
@@ -338,15 +416,11 @@ void processCommand(char* cmd) {
   }
 
   // VAERI2 POIS  or  VAERI2 <r>,<g>,<b>
+  // Sets secondary color only — beat is controlled by SYKE PAEAELLE/POIS
   if (strncmp(cmd, "VAERI2 ", 7) == 0) {
     char* ptr = cmd + 7;
     if (strcmp(ptr, "POIS") == 0) {
       hasSecondary = false;
-      if (animMode == ANIM_BEAT) {
-        animMode = ANIM_NONE;
-        currentBright = brightness;
-        writeColor(currentColor, currentBright);
-      }
     } else {
       int r, g, b;
       if (sscanf(ptr, "%d,%d,%d", &r, &g, &b) == 3) {
@@ -356,10 +430,6 @@ void processCommand(char* cmd) {
           (uint8_t)constrain(b, 0, 255)
         };
         hasSecondary = true;
-        if (isOn && animMode == ANIM_NONE) {
-          animMode = ANIM_BEAT;
-          lastBeatMs = millis();
-        }
       }
     }
     return;
@@ -392,7 +462,7 @@ void setup() {
   pinMode(PIN_G,   OUTPUT);
   pinMode(PIN_B,   OUTPUT);
   pinMode(PIN_LED, OUTPUT);
-  writeColor({0,0,0}, 0);
+  writeColor({0, 0, 0}, 0);
 
   Serial.println("Zobcore Arduino ready");
 }

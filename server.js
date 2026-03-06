@@ -87,7 +87,10 @@ function tcpConnect() {
   log('TCP', 'Connecting to '+ESP_HOST+':'+ESP_PORT+'...');
   tcpSocket = new net.Socket();
 
+  const connectTimer = setTimeout(() => tcpSocket.destroy(), 5000);
+
   tcpSocket.connect(ESP_PORT, ESP_HOST, () => {
+    clearTimeout(connectTimer);
     tcpConnected = true;
     tcpDelay     = 1000;
     log('TCP', 'Connected to ESP');
@@ -106,12 +109,14 @@ function tcpConnect() {
   });
 
   tcpSocket.on('close', () => {
+    clearTimeout(connectTimer);
     tcpConnected = false;
     log('TCP', 'Disconnected — retrying in '+(tcpDelay/1000)+'s');
     tcpTimer = setTimeout(tcpConnect, tcpDelay);
     tcpDelay = Math.min(tcpDelay * 2, 5000);
   });
 
+  tcpSocket.once('error', () => clearTimeout(connectTimer));
   tcpSocket.on('error', err => log('TCP', 'Error: '+err.message));
 }
 

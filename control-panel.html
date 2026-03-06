@@ -11,7 +11,7 @@
   --border:  #1e1e2a;
   --dim:     #2a2a3a;
   --text:    #c8c8d8;
-  --muted:   #505060;
+  --muted:   #70709a;
   --accent:  #e02040;
   --accent2: #ff5070;
   --green:   #20c060;
@@ -42,7 +42,7 @@ header {
 #banner {
   font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
   padding: 5px 14px; border-radius: 3px; border: 1px solid var(--border);
-  transition: all 0.4s;
+  transition: all 0.4s; min-width: 190px; text-align: center; white-space: nowrap;
 }
 #banner.ok     { color: var(--green); border-color: var(--green); background: #051208; }
 #banner.warn   { color: var(--amber); border-color: var(--amber); background: #120d02; }
@@ -82,6 +82,7 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 }
 /* Cue buttons */
 .cue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cue-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
 .cue-btn {
   background: var(--surface); border: 1px solid var(--border); color: var(--text);
   font-family: var(--sans); font-weight: 600; font-size: 18px; letter-spacing: 2px;
@@ -96,16 +97,21 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 .key-hint { margin-left: 5px; }
 .cue-btn.blackout {
   width: 100%; background: #130407; border-color: #3d0d18;
-  color: #c01830; font-size: 20px; letter-spacing: 5px; padding: 16px 8px 12px;
+  color: #c01830; font-size: 20px; letter-spacing: 5px; padding: 14px 8px 10px;
+}
+.cue-btn.blackout .blackout-sub {
+  font-family: var(--mono); font-size: 8px; letter-spacing: 1px;
+  color: #6a1020; font-weight: 400; text-transform: none; margin-top: 1px;
 }
 .cue-btn.blackout:hover { background: #200610; border-color: var(--accent); color: #fff; }
+.cue-btn.blackout:hover .blackout-sub { color: rgba(255,255,255,0.5); }
 .cue-btn.blackout:active, .cue-btn.blackout.firing { background: var(--accent); color: #fff; }
 .cue-btn.valmistele:hover { border-color: var(--amber); color: var(--amber); background: #12100a; }
 .cue-btn.valmistele:active, .cue-btn.valmistele.firing { background: var(--amber); color: #000; border-color: var(--amber); }
 /* Speed */
 .speed-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
 .speed-btn {
-  background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
   font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
   padding: 8px 4px; border-radius: 3px; cursor: pointer; text-align: center;
   line-height: 1.5; transition: all 0.08s; user-select: none;
@@ -128,19 +134,13 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 /* Color palettes side by side */
 .palettes-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .palette-group { display: flex; flex-direction: column; gap: 7px; }
-.palette-swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+.palette-swatches { display: flex; flex-direction: column; gap: 4px; }
 .color-swatch {
-  width: 28px; height: 28px; border-radius: 3px;
+  width: 100%; height: 24px; border-radius: 3px;
   border: 2px solid transparent; cursor: pointer; transition: all 0.1s;
 }
-.color-swatch:hover { transform: scale(1.2); }
-.color-swatch.active { border-color: #fff; transform: scale(1.2); box-shadow: 0 0 7px rgba(255,255,255,0.25); }
-.none-swatch {
-  background: var(--surface) !important; border: 2px solid var(--border) !important;
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--mono); font-size: 7px; color: var(--muted);
-}
-.none-swatch.active { border-color: #fff !important; color: #fff; }
+.color-swatch:hover { filter: brightness(1.3); border-color: rgba(255,255,255,0.3); }
+.color-swatch.active { border-color: #fff; filter: brightness(1.2); box-shadow: 0 0 7px rgba(255,255,255,0.25); }
 /* Right: Status */
 .status {
   padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0;
@@ -169,7 +169,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 }
 .log-entry { font-family: var(--mono); font-size: 10px; padding: 2px 0; border-bottom: 1px solid #141420; display: flex; gap: 7px; }
 .log-entry:last-child { border-bottom: none; }
-.log-time { color: #484858; min-width: 76px; flex-shrink: 0; }
+.log-time { color: #66667a; min-width: 76px; flex-shrink: 0; }
 .log-msg  { word-break: break-all; color: var(--muted); }
 .log-entry.sent .log-msg { color: var(--text); }
 .log-entry.recv .log-msg { color: var(--green); }
@@ -207,11 +207,14 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
   <div class="controls">
     <div>
       <div class="section-label">Komennot</div>
-      <div class="cue-grid">
+      <div class="cue-grid" style="margin-bottom:8px">
         <button class="cue-btn" data-action="PÄÄLLE"><span>PÄÄLLE<span class="key-hint">[9]</span></span></button>
         <button class="cue-btn" data-action="POIS"><span>POIS<span class="key-hint">[0]</span></span></button>
-        <button class="cue-btn" data-action="SYKÄHDYS" data-key="s"><span>SYKÄHDYS<span class="key-hint">[S]</span></span></button>
-        <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="t"><span>VALMISTELE<span class="key-hint">[T]</span></span></button>
+      </div>
+      <div class="cue-grid cue-grid-3">
+        <button class="cue-btn" data-action="SYKÄHDYS" data-key="s" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[S]</span></span></button>
+        <button class="cue-btn" data-action="SYKÄHDYS2" data-key="d" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[D]</span></span></button>
+        <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="v" style="font-size:14px;padding:16px 4px 12px"><span>VALMISTELE<span class="key-hint">[V]</span></span></button>
       </div>
     </div>
 
@@ -219,9 +222,9 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
       <div class="section-label">Nopeus</div>
       <div class="speed-row">
         <div class="speed-btn" data-speed="0">VÄLITÖN [1]<br><span style="font-size:8px;opacity:0.4">0ms</span></div>
-        <div class="speed-btn" data-speed="200">NOPEA [2]<br><span style="font-size:8px;opacity:0.4">200ms</span></div>
-        <div class="speed-btn active" data-speed="600">KESKI [3]<br><span style="font-size:8px;opacity:0.4">600ms</span></div>
-        <div class="speed-btn" data-speed="1500">HIDAS [4]<br><span style="font-size:8px;opacity:0.4">1500ms</span></div>
+        <div class="speed-btn" data-speed="120">NOPEA [2]<br><span style="font-size:8px;opacity:0.4">120ms</span></div>
+        <div class="speed-btn active" data-speed="350">KESKI [3]<br><span style="font-size:8px;opacity:0.4">350ms</span></div>
+        <div class="speed-btn" data-speed="900">HIDAS [4]<br><span style="font-size:8px;opacity:0.4">900ms</span></div>
       </div>
     </div>
 
@@ -244,7 +247,6 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     </div>
 
     <div>
-      <div class="section-label">Värit</div>
       <div class="palettes-row">
         <div class="palette-group">
           <div class="section-label" style="margin-bottom:4px">Pääväri</div>
@@ -252,15 +254,17 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
         </div>
         <div class="palette-group">
           <div class="section-label" style="margin-bottom:2px">Toinen väri</div>
-          <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:5px;line-height:1.4">asetettu = syke päällä<br><span style="opacity:0.6">[B] kytke / kopioi pää</span></div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:5px;line-height:1.4">[B] syke päälle / pois</div>
           <div class="palette-swatches" id="palette-secondary"></div>
-          <button id="btn-copy-primary" style="margin-top:6px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:4px 8px;border-radius:3px;cursor:pointer;text-align:left;" onmouseover="this.style.borderColor='var(--accent2)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">= PÄÄVÄRI</button>
         </div>
       </div>
     </div>
 
     <div>
-      <button class="cue-btn blackout" data-action="BLACKOUT" data-key="x"><span>BLACKOUT<span class="key-hint">[X]</span></span></button>
+      <button class="cue-btn blackout" data-action="BLACKOUT" data-key="x">
+        <span>BLACKOUT<span class="key-hint">[X]</span></span>
+        <span class="blackout-sub">välitön pimeys ilman häivytystä</span>
+      </button>
     </div>
   </div>
 
@@ -317,7 +321,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.0.1';
+var CP_VERSION    = '1.1.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -338,11 +342,12 @@ var COLORS = [
 
 // ── State ───────────────────────────────────────────
 var state = {
-  speed:          600,
+  speed:          350,
   kirkkaus:       200,
   tempo:          80,
   primaryColor:   COLORS[0],
   secondaryColor: null,
+  beatEnabled:    false,
   pongs: {
     PROXY:   { time: null, rtt: null },
     ESP:     { time: null, rtt: null },
@@ -439,23 +444,25 @@ function updateHint() {
 }
 
 // ── Commands ────────────────────────────────────────
-function cmdPaalle()    { send('PAEAELLE ' + state.speed); }
-function cmdPois()      { send('POIS ' + state.speed); }
-function cmdBlackout()  { send('BLACKOUT'); }
-function cmdSykahdys()  { send('SYKAEHDYS ' + state.speed); }
+function cmdPaalle()     { send('PAEAELLE ' + state.speed); }
+function cmdPois()       { send('POIS ' + state.speed); }
+function cmdBlackout()   { send('BLACKOUT'); }
+function cmdSykahdys()   { send('SYKAEHDYS ' + state.speed * 2); }
+function cmdSykahdys2()  { send('SYKAEHDYS2'); }
+
 // ── VALMISTELE state ─────────────────────────────────
 var valmistele = {
-  lastTime:        null,   // when last prepare completed
-  lastRtt:         null,   // mean RTT of the two pings
-  lastDuration:    null,   // total time from first ping to last pong
-  missedSince:     0,      // missed arduino pings since last prepare
-  unreachableSince:null,   // timestamp when arduino first went unreachable after prepare
-  pingTs1:         null,   // timestamp of first ping
-  pingTs2:         null,   // timestamp of second ping
-  rtt1:            null,   // RTT of first ping
-  phase:           'idle', // idle | ping1 | sending | ping2 | done
-  sendStart:       null,
+  preparedAt:       null,  // timestamp of last successful prepare (null = not prepared)
+  arduinoGoneAfter: null,  // timestamp when arduino went offline after prepare
+  pingTs1:          null,
+  pingTs2:          null,
+  rtt1:             null,
+  phase:            'idle',
+  sendStart:        null,
 };
+
+// Tracks whether Arduino was reachable on the previous status tick
+var arduinoWasOk = false;
 
 function cmdValmistele() {
   valmistele.phase    = 'ping1';
@@ -464,10 +471,8 @@ function cmdValmistele() {
   valmistele.rtt1     = null;
   valmistele.pingTs2  = null;
 
-  // First ping
   send('PING ARDUINO ' + valmistele.pingTs1);
 
-  // Send state after a short delay to let ping go first
   setTimeout(function() {
     send('KIRKKAUS ' + state.kirkkaus);
     send('TEMPO ' + state.tempo);
@@ -479,28 +484,25 @@ function cmdValmistele() {
     } else {
       send('VAERI2 POIS');
     }
+    if (state.beatEnabled) {
+      send('SYKE PAEAELLE');
+    } else {
+      send('SYKE POIS');
+    }
     valmistele.phase   = 'ping2';
     valmistele.pingTs2 = Date.now();
     send('PING ARDUINO ' + valmistele.pingTs2);
   }, 80);
 }
 
-// Called from handleMessage when PONG ARDUINO arrives
 function handleValmistelePong(ts) {
   if (ts === valmistele.pingTs1 && valmistele.rtt1 === null) {
     valmistele.rtt1 = Date.now() - ts;
   }
   if (valmistele.phase === 'ping2' && ts === valmistele.pingTs2) {
-    var rtt2 = Date.now() - ts;
-    var meanRtt = valmistele.rtt1 !== null
-      ? Math.round((valmistele.rtt1 + rtt2) / 2)
-      : rtt2;
-    valmistele.lastRtt      = meanRtt;
-    valmistele.lastDuration = Date.now() - valmistele.sendStart;
-    valmistele.lastTime     = Date.now();
-    valmistele.missedSince  = 0;
-    valmistele.unreachableSince = null;
-    valmistele.phase        = 'idle';
+    valmistele.preparedAt       = Date.now();
+    valmistele.arduinoGoneAfter = null;
+    valmistele.phase            = 'idle';
     updateValmisteleDisplay();
   }
 }
@@ -509,44 +511,52 @@ function updateValmisteleDisplay() {
   var btn = document.querySelector('[data-action="VALMISTELE"]');
   if (!btn) return;
   var sub = btn.querySelector('.valmistele-stats');
-  if (valmistele.lastTime === null) {
-    if (sub) sub.remove();
+  if (valmistele.preparedAt === null) {
+    if (!sub) {
+      sub = document.createElement('span');
+      sub.className = 'valmistele-stats';
+      sub.style.cssText = 'font-family:var(--mono);font-size:8px;display:block;margin-top:2px;color:var(--amber);opacity:0.8;';
+      btn.appendChild(sub);
+    }
+    sub.textContent = 'EI VALMISTELTU';
     return;
   }
   if (!sub) {
     sub = document.createElement('span');
     sub.className = 'valmistele-stats';
-    sub.style.cssText = 'font-family:var(--mono);font-size:8px;opacity:0.6;display:block;margin-top:2px;';
+    sub.style.cssText = 'font-family:var(--mono);font-size:8px;display:block;margin-top:2px;opacity:0.6;';
     btn.appendChild(sub);
   }
-  var age = Math.floor((Date.now() - valmistele.lastTime) / 1000);
+  sub.style.color = valmistele.arduinoGoneAfter !== null ? 'var(--red)' : '';
+  var age = Math.floor((Date.now() - valmistele.preparedAt) / 1000);
   var ageStr = age < 60 ? age + 's sitten' : Math.floor(age/60) + 'min sitten';
-  var txt = ageStr + '  ·  RTT ' + valmistele.lastRtt + 'ms  ·  ' + valmistele.lastDuration + 'ms';
-  if (valmistele.missedSince > 2) txt += '  ·  ⚠ ' + valmistele.missedSince + ' miss';
-  if (valmistele.unreachableSince !== null) txt += '  ·  ❌ tavoittamaton';
+  var txt = 'VALMISTELTU · ' + ageStr;
+  if (valmistele.arduinoGoneAfter !== null) txt += ' · arduino poissa';
   sub.textContent = txt;
 }
 
-// Track missed pings and unreachable state after prepare
+// Track prepared state and arduino online/offline transitions
 setInterval(function() {
   updateValmisteleDisplay();
-  if (valmistele.lastTime !== null) {
-    var arduinoPong = state.pongs['ARDUINO'];
-    var gone = arduinoPong.time === null || (Date.now() - arduinoPong.time > RED_AGE);
-    if (gone) {
-      valmistele.missedSince++;
-      if (valmistele.unreachableSince === null) valmistele.unreachableSince = Date.now();
-    } else {
-      valmistele.missedSince = 0;
-      valmistele.unreachableSince = null;
-    }
+  var arduinoOk = cascadedStatus('ARDUINO') === 'ok';
+  // Arduino came back online after being offline: reset prepared state
+  if (!arduinoWasOk && arduinoOk) {
+    valmistele.preparedAt       = null;
+    valmistele.arduinoGoneAfter = null;
+    updateValmisteleDisplay();
   }
+  // Arduino went offline after a successful prepare: note when
+  if (arduinoWasOk && !arduinoOk && valmistele.preparedAt !== null) {
+    if (valmistele.arduinoGoneAfter === null) valmistele.arduinoGoneAfter = Date.now();
+  }
+  arduinoWasOk = arduinoOk;
 }, 2000);
 
 var ACTION_MAP = {
   'PÄÄLLE':    cmdPaalle,
   'POIS':      cmdPois,
   'SYKÄHDYS':  cmdSykahdys,
+  'SYKÄHDYS2': cmdSykahdys2,
   'BLACKOUT':  cmdBlackout,
   'VALMISTELE':cmdValmistele,
 };
@@ -572,7 +582,7 @@ document.querySelectorAll('.cue-btn[data-key]').forEach(function(btn) {
 
 var kbdIndicator = document.getElementById('kbd-indicator');
 
-// 9 = PÄÄLLE, 0 = POIS (only bindings for these — no P/O)
+// 9 = PÄÄLLE, 0 = POIS
 KEY_MAP['9'] = document.querySelector('[data-action="PÄÄLLE"]');
 KEY_MAP['0'] = document.querySelector('[data-action="POIS"]');
 
@@ -585,7 +595,6 @@ document.addEventListener('keydown', function(e) {
 
   kbdIndicator.classList.add('active');
 
-  // Shift = focus check only, no command
   if (e.key === 'Shift') return;
 
   // 1–4 = NOPEUS
@@ -596,10 +605,10 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
-  // A/D = TEMPO −5/+5
-  if (e.key === 'a' || e.key === 'd') {
+  // , / . = TEMPO −5/+5
+  if (e.key === ',' || e.key === '.') {
     e.preventDefault();
-    state.tempo = Math.min(180, Math.max(20, state.tempo + (e.key === 'd' ? 5 : -5)));
+    state.tempo = Math.min(180, Math.max(20, state.tempo + (e.key === '.' ? 5 : -5)));
     document.getElementById('tempo-val').textContent = state.tempo;
     tempoSlider.value = state.tempo;
     updateSliderFill(tempoSlider);
@@ -607,7 +616,7 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
-  // ArrowLeft/ArrowRight = KIRKKAUS ±1 (1-step for smooth ramp on hold)
+  // ArrowLeft/ArrowRight = KIRKKAUS ±1
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
     state.kirkkaus = Math.min(255, Math.max(0, state.kirkkaus + (e.key === 'ArrowRight' ? 1 : -1)));
@@ -618,10 +627,10 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
-  // B = beat toggle: enable (copy primary) / disable
+  // B = beat toggle
   if (e.key === 'b') {
     e.preventDefault();
-    if (state.secondaryColor !== null) disableBeat(); else enableBeat();
+    if (state.beatEnabled) disableBeat(); else enableBeat();
     return;
   }
 
@@ -655,6 +664,11 @@ function updateSliderFill(el) {
   el.style.background = 'linear-gradient(to right, var(--accent2) ' + pct + '%, var(--dim) ' + pct + '%)';
 }
 
+// ── Keyboard focus: restore after slider/checkbox mouse interaction ──────────
+document.querySelectorAll('input[type=range], input[type=checkbox]').forEach(function(el) {
+  el.addEventListener('mouseup', function() { this.blur(); });
+});
+
 // ── Kirkkaus slider ──────────────────────────────────
 var sendKirkkaus = makeThrottle(function() { send('KIRKKAUS ' + state.kirkkaus); }, 50);
 var kirkkausSlider = document.getElementById('kirkkaus-slider');
@@ -668,7 +682,7 @@ state.kirkkaus = parseInt(kirkkausSlider.value);
 document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
 updateSliderFill(kirkkausSlider);
 
-// ── Tempo slider — throttle: send at most every 100ms even while dragging ──
+// ── Tempo slider ─────────────────────────────────────
 var sendTempo = makeThrottle(function() { send('TEMPO ' + state.tempo); }, 100);
 var tempoSlider = document.getElementById('tempo-slider');
 tempoSlider.addEventListener('input', function(e) {
@@ -682,7 +696,7 @@ document.getElementById('tempo-val').textContent = state.tempo;
 updateSliderFill(tempoSlider);
 
 // ── Color palettes ───────────────────────────────────
-function buildPalette(containerId, includeNone, onSelect, getActive) {
+function buildPalette(containerId, onSelect, getActive) {
   var container = document.getElementById(containerId);
   container.innerHTML = '';
   COLORS.forEach(function(color, idx) {
@@ -701,25 +715,13 @@ function buildPalette(containerId, includeNone, onSelect, getActive) {
     });
     container.appendChild(sw);
   });
-  if (includeNone) {
-    var none = document.createElement('div');
-    none.className = 'color-swatch none-swatch';
-    none.dataset.idx = 'none';
-    none.title = 'Ei toisioväriä'; none.textContent = 'POIS';
-    none.addEventListener('click', function() {
-      onSelect(null);
-      syncPaletteActive(containerId, getActive);
-      send('VAERI2 POIS');
-    });
-    container.appendChild(none);
-  }
   syncPaletteActive(containerId, getActive);
 }
 
 function syncPaletteActive(containerId, getActive) {
   var active = getActive();
   document.getElementById(containerId).querySelectorAll('.color-swatch').forEach(function(sw) {
-    sw.classList.toggle('active', sw.dataset.idx === 'none' ? active === null : COLORS[+sw.dataset.idx] === active);
+    sw.classList.toggle('active', COLORS[+sw.dataset.idx] === active);
   });
 }
 
@@ -727,28 +729,22 @@ function refreshPalettes() {
   syncPaletteActive('palette-primary',   function() { return state.primaryColor; });
   syncPaletteActive('palette-secondary', function() { return state.secondaryColor; });
 }
-buildPalette('palette-primary', false,
+buildPalette('palette-primary',
   function(c) { state.primaryColor   = c; },
   function()  { return state.primaryColor; });
-buildPalette('palette-secondary', true,
+buildPalette('palette-secondary',
   function(c) { state.secondaryColor = c; },
   function()  { return state.secondaryColor; });
 
-// Beat enable/disable helpers
+// Beat enable/disable
 function enableBeat() {
-  if (!state.primaryColor) return;
-  state.secondaryColor = state.primaryColor;
-  send('VAERI2 ' + state.primaryColor.r + ',' + state.primaryColor.g + ',' + state.primaryColor.b);
-  refreshPalettes();
+  state.beatEnabled = true;
+  send('SYKE PAEAELLE');
 }
 function disableBeat() {
-  state.secondaryColor = null;
-  send('VAERI2 POIS');
-  refreshPalettes();
+  state.beatEnabled = false;
+  send('SYKE POIS');
 }
-
-// "= PÄÄVÄRI" — copy primary to secondary, enables single-color beat mode
-document.getElementById('btn-copy-primary').addEventListener('click', enableBeat);
 
 // ── Pings ────────────────────────────────────────────
 function sendPings() {
@@ -793,7 +789,7 @@ function statusSymbol(s) {
   if (s === 'ok')      return '\u2705';
   if (s === 'amber')   return '\u26A0\uFE0F';
   if (s === 'red')     return '\u274C';
-  return '\u2B1C'; // unknown/grey
+  return '\u2B1C';
 }
 
 function rttDisplay(node) {
@@ -811,7 +807,7 @@ function rttDisplay(node) {
 function ageStr(t) {
   if (t === null) return '';
   var s = Math.floor((Date.now() - t) / 1000);
-  if (s < 4) return '';  // hide when fresh
+  if (s < 4) return '';
   return s + 's sitten';
 }
 
@@ -826,7 +822,7 @@ function updateBanner() {
     var rttSuffix = (totalRtt !== null) ? '  ' + totalRtt + 'ms RTT' : '';
     el.className = 'ok'; el.textContent = '\u2B24 YHTEYS OK' + rttSuffix;
   } else if (arduinoS === 'ok' && latencyWarn) {
-    el.className = 'warn'; el.textContent = '\u2B24 HEIKKO YHTEYS';
+    el.className = 'warn'; el.textContent = '\u2B24 EPÄVAKAA';
   } else if (proxyS === 'unknown') {
     el.className = 'init'; el.textContent = '\u2B24 YHDISTETÄÄN...';
   } else {
@@ -845,7 +841,6 @@ setInterval(function() {
     var s = cascadedStatus(n);
     var sym = (s === 'ok' && nodeLatencyAmber(n)) ? 'amber' : s;
     document.getElementById('sym-' + n.toLowerCase()).textContent = statusSymbol(sym);
-    // ⬜ due to parent being down — we know we can't reach this node, not just waiting
     var parentDown = (n === 'ESP'     && nodeStatus('PROXY') !== 'ok') ||
                      (n === 'ARDUINO' && cascadedStatus('ESP') !== 'ok');
     if (s === 'unknown' && parentDown) {
@@ -895,6 +890,7 @@ updateClock();
 setInterval(updateClock, 1000);
 
 // ── Boot ─────────────────────────────────────────────
+updateValmisteleDisplay();
 wsConnect();
 </script>
 </body>
