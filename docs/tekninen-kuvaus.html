@@ -277,12 +277,12 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
   <tr><th>PicoBuck-pinni</th><th>Kytketään</th><th>Kuvaus</th></tr>
   <tr><td>VIN+</td><td>9V paristo +</td><td>Teho LEDeille</td></tr>
   <tr><td>VIN−</td><td>GND</td><td>Yhteinen maa</td></tr>
-  <tr><td>PWM0</td><td>Arduino pin 3</td><td>Punainen kanava (PWM)</td></tr>
-  <tr><td>PWM1</td><td>Arduino pin 5</td><td>Vihreä kanava (PWM)</td></tr>
-  <tr><td>PWM2</td><td>Arduino pin 6</td><td>Sininen kanava (PWM)</td></tr>
-  <tr><td>OUT0+/OUT0−</td><td>LED R anodi/katodi</td><td>Punainen LED</td></tr>
-  <tr><td>OUT1+/OUT1−</td><td>LED G anodi/katodi</td><td>Vihreä LED</td></tr>
-  <tr><td>OUT2+/OUT2−</td><td>LED B anodi/katodi</td><td>Sininen LED</td></tr>
+  <tr><td>PWM1</td><td>Arduino pin 3</td><td>Punainen kanava (PWM)</td></tr>
+  <tr><td>PWM2</td><td>Arduino pin 5</td><td>Vihreä kanava (PWM)</td></tr>
+  <tr><td>PWM3</td><td>Arduino pin 6</td><td>Sininen kanava (PWM)</td></tr>
+  <tr><td>OUT1+/OUT1−</td><td>LED R anodi/katodi</td><td>Punainen LED</td></tr>
+  <tr><td>OUT2+/OUT2−</td><td>LED G anodi/katodi</td><td>Vihreä LED</td></tr>
+  <tr><td>OUT3+/OUT3−</td><td>LED B anodi/katodi</td><td>Sininen LED</td></tr>
 </table>
 
 <div class="note">
@@ -308,14 +308,14 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
   │      │   Serial1 RX (pin 0) ← LLC HV RX0
   │      │                        LLC LV RX0 ← ESP-01 TX
   │      │
-  │      │   pin 3 (PWM) ──────────────────→ PicoBuck PWM0
-  │      │   pin 5 (PWM) ──────────────────→ PicoBuck PWM1
-  │      │   pin 6 (PWM) ──────────────────→ PicoBuck PWM2
+  │      │   pin 3 (PWM) ──────────────────→ PicoBuck PWM1
+  │      │   pin 5 (PWM) ──────────────────→ PicoBuck PWM2
+  │      │   pin 6 (PWM) ──────────────────→ PicoBuck PWM3
   │
   └─── PicoBuck VIN+
-         ├── OUT0 → LED R
-         ├── OUT1 → LED G
-         └── OUT2 → LED B</pre>
+         ├── OUT1 → LED R
+         ├── OUT2 → LED G
+         └── OUT3 → LED B</pre>
 
 <h2>Tiedostorakenne</h2>
 <pre>zobcore/
@@ -358,7 +358,7 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 <h3>LEDit eivät toimi</h3>
 <ol>
   <li>Tarkista PicoBuck VIN+ (9V) ja GND</li>
-  <li>Tarkista PWM-johtojen kytkentä (Arduino pinnit 3, 5, 6 → PicoBuck PWM0/1/2)</li>
+  <li>Tarkista PWM-johtojen kytkentä (Arduino pinnit 3, 5, 6 → PicoBuck PWM1/2/3)</li>
   <li>Avaa Arduino IDE:n sarjamonitori (9600 baud) — näkyykö <code>CMD: PAEAELLE ...</code> kun painat PÄÄLLE?</li>
   <li>Tarkista PicoBuck virta-asetus (trim-potentiometri tai resistori)</li>
 </ol>
