@@ -8,10 +8,12 @@ const { exec } = require('child_process');
 const { WebSocketServer, WebSocket } = require('ws');
 
 // ── CONFIG ───────────────────────────────────────────
-const ESP_HOST  = '192.168.4.1';
-const ESP_PORT  = 9000;
-const HTTP_PORT = 3000;
-const VERSION   = require('./package.json').version;
+const ESP_HOST    = '192.168.4.1';
+const ESP_PORT    = 9000;
+const HTTP_PORT   = 3000;
+const VERSION     = require('./package.json').version;
+const WIFI_SSID   = 'Zobcore';
+const WIFI_PASS   = 'Uusipiha';
 
 // ── LOGGING ──────────────────────────────────────────
 function ts()          { return new Date().toISOString().replace('T',' ').slice(0,23); }
@@ -28,10 +30,12 @@ const STATIC = {
 const httpServer = http.createServer((req, res) => {
   const file = req.method === 'GET' && STATIC[req.url];
   if (file) {
-    fs.readFile(path.join(__dirname, file), (err, data) => {
+    fs.readFile(path.join(__dirname, file), 'utf8', (err, data) => {
       if (err) { res.writeHead(404); res.end(file + ' not found'); return; }
+      const html = data.replace(/\{\{WIFI_SSID\}\}/g, WIFI_SSID)
+                       .replace(/\{\{WIFI_PASS\}\}/g, WIFI_PASS);
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(data);
+      res.end(html);
     });
   } else {
     res.writeHead(404); res.end();
@@ -46,6 +50,7 @@ wss.on('connection', ws => {
   clients.add(ws);
   log('WS', 'Browser connected ('+clients.size+' total)');
   ws.send('VERSION server ser-' + VERSION);
+  ws.send('CONFIG wifi ' + WIFI_SSID + ' ' + WIFI_PASS);
   // Reset TCP backoff so reconnection is fast when a client opens the panel
   if (!tcpConnected) { clearTimeout(tcpTimer); tcpDelay = 1000; tcpTimer = setTimeout(tcpConnect, 100); }
 

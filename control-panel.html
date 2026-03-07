@@ -2,6 +2,7 @@
 <html lang="fi">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zobcore</title>
 <style>
@@ -232,8 +233,8 @@ input[type=range]::-moz-range-thumb {
     <span class="server-note">Palvelin ei käynnissä &mdash; aja projektin kansiossa: <code>npm install &amp;&amp; npm start</code></span>
   </div>
   <div id="hint-wifi" class="hidden">
-    <div class="wifi-item"><span class="wifi-lbl">WiFi</span><span class="wifi-val">Zobcore</span></div>
-    <div class="wifi-item"><span class="wifi-lbl">Salasana</span><span class="wifi-val">Uusipiha</span></div>
+    <div class="wifi-item"><span class="wifi-lbl">WiFi</span><span class="wifi-val" id="wifi-ssid"></span></div>
+    <div class="wifi-item"><span class="wifi-lbl">Salasana</span><span class="wifi-val" id="wifi-pass"></span></div>
     <span class="wifi-note">ESP ei vastaa &mdash; yhdistä ensin WiFi-verkkoon</span>
   </div>
 </div>
@@ -344,7 +345,14 @@ input[type=range]::-moz-range-thumb {
     </div>
 
     <div>
-      <div class="section-label">Viimeisin komento</div>
+      <div class="section-label">Digikaksonen</div>
+      <div id="digital-twin-container" style="margin-top:8px;position:relative;">
+        <canvas id="digital-twin" width="260" height="260" style="border:1px solid var(--border);border-radius:4px;background:var(--surface);display:block;margin:auto"></canvas>
+        <label style="position:absolute;top:6px;right:6px;font-family:var(--mono);font-size:9px;color:var(--muted);user-select:none;cursor:pointer">
+          <input type="checkbox" id="dt-debug-toggle" style="margin-right:2px;accent-color:var(--accent2)"> debug
+        </label>
+      </div>
+      <div class="section-label" style="margin-top:12px">Viimeisin komento</div>
       <div class="last-cmd-box">
         <div class="last-cmd-text" id="last-cmd">&mdash;</div>
         <div class="last-cmd-time" id="last-cmd-time"></div>
@@ -365,7 +373,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.6.4';
+var CP_VERSION    = '1.7.2';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -437,6 +445,7 @@ function wsConnect() {
 var logPingToggle = document.getElementById('log-ping-toggle');
 
 function send(cmd) {
+  if (window.dtNotifyCmd) window.dtNotifyCmd(cmd);
   if (!ws || ws.readyState !== 1) {
     if (!cmd.startsWith('PING') || logPingToggle.checked)
       log('EI LÄHETETTY (ei yhteyttä): ' + cmd, 'err');
@@ -458,6 +467,14 @@ function handleMessage(msg) {
   var verMatch = msg.match(/^VERSION server (.+)$/);
   if (verMatch) {
     document.getElementById('server-version').textContent = verMatch[1];
+    return;
+  }
+
+  // CONFIG wifi <ssid> <password>
+  var wifiMatch = msg.match(/^CONFIG wifi (\S+) (\S+)$/);
+  if (wifiMatch) {
+    document.getElementById('wifi-ssid').textContent = wifiMatch[1];
+    document.getElementById('wifi-pass').textContent = wifiMatch[2];
     return;
   }
 
@@ -1027,6 +1044,421 @@ updateValmisteleDisplay();
 updateSykeDisplay();
 updateOnDisplay();
 wsConnect();
+</script>
+
+<script>
+// ── Digital Twin ───────────────────────────────────────────
+(function() {
+  var canvas = document.getElementById('digital-twin');
+  var ctx    = canvas.getContext('2d');
+  var dbg    = document.getElementById('dt-debug-toggle');
+  var W = canvas.width, H = canvas.height;
+
+  // ── helpers ─────────────────────────────────────────────
+  function easeInOut(t) { return 0.5 * (1 - Math.cos(t * Math.PI)); }
+
+  function lerp3(a, b, t) {
+    return { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t };
+  }
+
+  function rgba(c, a) {
+    return 'rgba(' + Math.round(c.r) + ',' + Math.round(c.g) + ',' + Math.round(c.b) + ',' + a.toFixed(3) + ')';
+  }
+
+  function cloneColor(c) { return { r: c.r, g: c.g, b: c.b }; }
+
+  // ── beat frame (Arduino-accurate) ────────────────────────
+  // Returns { color, bright, inSilence }
+  function beatFrame(beatPos, beatInterval, brightness, primaryColor, secondaryColor, hasSecondary) {
+    var LUB_MS = 100, GAP_MS = 40, DUB_MS = 180, ACTIVE = 320;
+    var lubEnd, gapEnd, dubEnd;
+    if (beatInterval >= ACTIVE) {
+      lubEnd = LUB_MS;
+      gapEnd = LUB_MS + GAP_MS;
+      dubEnd = LUB_MS + GAP_MS + DUB_MS;
+    } else {
+      lubEnd = Math.round(beatInterval * LUB_MS / ACTIVE);
+      gapEnd = lubEnd + Math.round(beatInterval * GAP_MS / ACTIVE);
+      dubEnd = gapEnd + Math.round(beatInterval * DUB_MS / ACTIVE);
+    }
+
+    var envelope = 0, beatColor = primaryColor, inSilence = false;
+
+    if (beatPos < lubEnd) {
+      var t = lubEnd > 0 ? beatPos / lubEnd : 1;
+      envelope = t < 0.3
+        ? (t / 0.3) * 0.7
+        : 0.7 * (1 - Math.pow((t - 0.3) / 0.7, 1.5));
+      beatColor = hasSecondary ? secondaryColor : primaryColor;
+    } else if (beatPos < gapEnd) {
+      envelope = 0;
+    } else if (beatPos < dubEnd) {
+      var dubDur = dubEnd - gapEnd;
+      var t = dubDur > 0 ? (beatPos - gapEnd) / dubDur : 1;
+      envelope = t < 0.25
+        ? Math.pow(t / 0.25, 0.4)
+        : 1 - Math.pow((t - 0.25) / 0.75, 2);
+      beatColor = primaryColor;
+    } else {
+      envelope = 0;
+      inSilence = true;
+    }
+
+    return { color: beatColor, bright: brightness * envelope, inSilence: inSilence };
+  }
+
+  // ── SYDAERI palette ──────────────────────────────────────
+  var SYDAERI_PAL = [
+    {r:255,g:0,b:0}, {r:0,g:255,b:0}, {r:0,g:0,b:255},
+    {r:0,g:255,b:255}, {r:255,g:0,b:255}, {r:255,g:220,b:0},
+    {r:255,g:255,b:255}
+  ];
+
+  // ── state constants ──────────────────────────────────────
+  var DARK=0, FADING_IN=1, STATIC=2, COLOR_CHANGE=3, BEAT=4, BEAT_STOPPING=5, FADING_OUT=6;
+  var OVL_NONE=0, OVL_SYKAEHDYS=1, OVL_SYKAEHDYS2=2, OVL_SYDAERI=3;
+  var MASTER_NAMES = ['DARK','FADING_IN','STATIC','COLOR_CHANGE','BEAT','BEAT_STOPPING','FADING_OUT'];
+  var OVL_NAMES    = ['NONE','SYKAEHDYS','SYKAEHDYS2','SYDAERI'];
+
+  // ── twin state ───────────────────────────────────────────
+  var tw = {
+    master: DARK,
+    overlay: OVL_NONE,
+    beatEnabled:   state.beatEnabled,
+    brightness:    state.kirkkaus,
+    tempo:         state.tempo,
+    primaryColor:  cloneColor(state.primaryColor),
+    secondaryColor: cloneColor(state.secondaryColor),
+    hasSecondary:  false,
+    fadeStart: 0, fadeDuration: 0,
+    fadeFromColor: {r:0,g:0,b:0}, fadeFromBright: 0,
+    fadeToColor:   {r:0,g:0,b:0}, fadeToBright: 0,
+    lastBeatMs: 0,
+    ovlStart: 0, ovlDuration: 0,
+    ovlSydaeriColor: {r:255,g:0,b:0}, ovlSydaeriBright: 255, ovlSydaeriNextMs: 0,
+    renderColor: {r:0,g:0,b:0}, renderBright: 0,
+  };
+
+  // initialise from current UI state
+  if (state.isOn) {
+    if (state.beatEnabled) { tw.master = BEAT; tw.lastBeatMs = performance.now(); }
+    else                   { tw.master = STATIC; }
+  }
+
+  // ── tick master ──────────────────────────────────────────
+  function tickMaster(now) {
+    var beatInterval = 60000 / Math.max(20, tw.tempo);
+    switch (tw.master) {
+
+      case DARK:
+        tw.renderColor  = {r:0,g:0,b:0};
+        tw.renderBright = 0;
+        return { color: {r:0,g:0,b:0}, bright: 0 };
+
+      case FADING_IN: {
+        var t = tw.fadeDuration > 0 ? (now - tw.fadeStart) / tw.fadeDuration : 1;
+        if (t > 1) t = 1;
+        var b = tw.fadeToBright * easeInOut(t);
+        tw.renderColor  = tw.fadeToColor;
+        tw.renderBright = b;
+        if (t >= 1) {
+          tw.renderBright = tw.fadeToBright;
+          tw.master = tw.beatEnabled ? BEAT : STATIC;
+          if (tw.master === BEAT) tw.lastBeatMs = now;
+        }
+        return { color: tw.fadeToColor, bright: b };
+      }
+
+      case STATIC:
+        tw.renderColor  = tw.primaryColor;
+        tw.renderBright = tw.brightness;
+        return { color: tw.primaryColor, bright: tw.brightness };
+
+      case COLOR_CHANGE: {
+        var t = tw.fadeDuration > 0 ? (now - tw.fadeStart) / tw.fadeDuration : 1;
+        if (t > 1) t = 1;
+        var blended = lerp3(tw.fadeFromColor, tw.fadeToColor, easeInOut(t));
+        tw.renderColor  = blended;
+        tw.renderBright = tw.brightness;
+        if (t >= 1) {
+          tw.renderColor = tw.primaryColor;
+          tw.master = tw.beatEnabled ? BEAT : STATIC;
+          if (tw.master === BEAT) tw.lastBeatMs = now;
+        }
+        return { color: blended, bright: tw.brightness };
+      }
+
+      case BEAT: {
+        var beatPos = (now - tw.lastBeatMs) % beatInterval;
+        var f = beatFrame(beatPos, beatInterval, tw.brightness, tw.primaryColor, tw.secondaryColor, tw.hasSecondary);
+        tw.renderColor  = f.color;
+        tw.renderBright = f.bright;
+        return { color: f.color, bright: f.bright };
+      }
+
+      case BEAT_STOPPING: {
+        var beatPos = (now - tw.lastBeatMs) % beatInterval;
+        var f = beatFrame(beatPos, beatInterval, tw.brightness, tw.primaryColor, tw.secondaryColor, tw.hasSecondary);
+        tw.renderColor  = f.color;
+        tw.renderBright = f.bright;
+        if (f.inSilence) {
+          tw.renderColor  = tw.primaryColor;
+          tw.renderBright = tw.brightness;
+          tw.master = STATIC;
+        }
+        return { color: f.color, bright: f.bright };
+      }
+
+      case FADING_OUT: {
+        var t = tw.fadeDuration > 0 ? (now - tw.fadeStart) / tw.fadeDuration : 1;
+        if (t > 1) t = 1;
+        var b = tw.fadeFromBright * (1 - easeInOut(t));
+        tw.renderColor  = tw.fadeFromColor;
+        tw.renderBright = b;
+        if (t >= 1) { tw.renderBright = 0; tw.master = DARK; }
+        return { color: tw.fadeFromColor, bright: b };
+      }
+    }
+  }
+
+  // ── tick overlay ─────────────────────────────────────────
+  function tickOverlay(now) {
+    if (tw.overlay === OVL_NONE) return null;
+    var elapsed = now - tw.ovlStart;
+
+    if (tw.overlay === OVL_SYKAEHDYS) {
+      if (elapsed >= tw.ovlDuration) { tw.overlay = OVL_NONE; return null; }
+      var t = elapsed / tw.ovlDuration;
+      var envelope = t < 0.1 ? t / 0.1 : 1 - easeInOut((t - 0.1) / 0.9);
+      var isOn = tw.master !== DARK && tw.master !== FADING_OUT;
+      if (!isOn || tw.renderBright === 0) {
+        return { color: tw.primaryColor, bright: tw.brightness * envelope };
+      } else {
+        return { color: tw.renderColor, bright: tw.renderBright * (1 - envelope) };
+      }
+    }
+
+    if (tw.overlay === OVL_SYKAEHDYS2) {
+      var beatInterval = 60000 / Math.max(20, tw.tempo);
+      if (elapsed >= beatInterval) { tw.overlay = OVL_NONE; return null; }
+      var activeEnd = Math.min(beatInterval, 320);
+      if (elapsed < activeEnd) {
+        var f = beatFrame(elapsed, beatInterval, tw.brightness, tw.primaryColor, tw.secondaryColor, tw.hasSecondary);
+        return { color: f.color, bright: f.bright };
+      } else {
+        var silenceDur = beatInterval - activeEnd;
+        var t = silenceDur > 0 ? (elapsed - activeEnd) / silenceDur : 1;
+        if (t > 1) t = 1;
+        return { color: tw.ovlSydaeriColor, bright: tw.ovlSydaeriBright * easeInOut(t) };
+      }
+    }
+
+    if (tw.overlay === OVL_SYDAERI) {
+      if (tw.ovlDuration > 0 && elapsed >= tw.ovlDuration) { tw.overlay = OVL_NONE; return null; }
+      if (now >= tw.ovlSydaeriNextMs) {
+        tw.ovlSydaeriColor  = SYDAERI_PAL[Math.floor(Math.random() * SYDAERI_PAL.length)];
+        tw.ovlSydaeriBright = 100 + Math.floor(Math.random() * 156);
+        tw.ovlSydaeriNextMs = now + 25 + Math.floor(Math.random() * 70);
+      }
+      return { color: tw.ovlSydaeriColor, bright: tw.ovlSydaeriBright };
+    }
+
+    return null;
+  }
+
+  // ── tick ─────────────────────────────────────────────────
+  function tick(now) {
+    var m = tickMaster(now);
+    var o = tickOverlay(now);
+    return o || m;
+  }
+
+  // ── draw ─────────────────────────────────────────────────
+  function draw(now) {
+    ctx.clearRect(0, 0, W, H);
+    var cx = W / 2, cy = H / 2;
+    var baseR = 70;
+
+    var result = tick(now);
+    var color  = result.color;
+    var bright = result.bright;  // 0–255 scale
+    var bpct   = bright / 255;
+    var orbA   = bpct;
+    var orbR   = baseR + bpct * 18;
+
+    // Outer glow — clamped to canvas bounds so it doesn't clip asymmetrically
+    var glowR = Math.min(orbR + 44, cx - 2);
+    if (orbA > 0.004) {
+      var g1 = ctx.createRadialGradient(cx, cy, orbR * 0.5, cx, cy, glowR);
+      g1.addColorStop(0, rgba(color, orbA * 0.5));
+      g1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Orb body — centered radial gradient
+    if (orbA > 0.01) {
+      var hi = { r: Math.min(255, color.r * 1.5), g: Math.min(255, color.g * 1.5), b: Math.min(255, color.b * 1.5) };
+      var lo = { r: color.r * 0.4, g: color.g * 0.4, b: color.b * 0.4 };
+      var g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbR);
+      g2.addColorStop(0,    rgba(hi, orbA));
+      g2.addColorStop(0.5,  rgba(color, orbA));
+      g2.addColorStop(1,    rgba(lo, orbA * 0.7));
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, orbR, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Off: dark sphere, centered gradient
+      var gOff = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseR);
+      gOff.addColorStop(0, 'rgba(30,30,44,0.95)');
+      gOff.addColorStop(1, 'rgba(10,10,18,0.95)');
+      ctx.fillStyle = gOff;
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Debug overlay
+    if (dbg.checked) {
+      ctx.font = '10px monospace';
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      [
+        'master   ' + MASTER_NAMES[tw.master],
+        'overlay  ' + OVL_NAMES[tw.overlay],
+        'bright   ' + Math.round(bright) + '/255',
+        'color    rgb(' + Math.round(color.r) + ',' + Math.round(color.g) + ',' + Math.round(color.b) + ')',
+        'tempo    ' + tw.tempo + 'bpm',
+      ].forEach(function(l, i) { ctx.fillText(l, 7, 14 + i * 13); });
+    }
+  }
+
+  function loop(now) { draw(now); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+
+  // ── command handler ──────────────────────────────────────
+  window.dtNotifyCmd = function(cmd) {
+    var now = performance.now();
+
+    if (cmd.startsWith('PAEAELLE ')) {
+      if (tw.master !== DARK) return;
+      var ms = parseInt(cmd.slice(9)) || 0;
+      if (tw.beatEnabled) {
+        tw.lastBeatMs = now; tw.master = BEAT;
+      } else {
+        tw.fadeFromColor = {r:0,g:0,b:0}; tw.fadeToColor = cloneColor(tw.primaryColor);
+        tw.fadeFromBright = 0; tw.fadeToBright = tw.brightness;
+        tw.fadeStart = now; tw.fadeDuration = ms;
+        tw.master = FADING_IN;
+      }
+      return;
+    }
+
+    if (cmd.startsWith('POIS ')) {
+      if (tw.master === DARK) return;
+      var ms = parseInt(cmd.slice(5)) || 0;
+      tw.fadeFromColor  = cloneColor(tw.renderColor);
+      tw.fadeFromBright = tw.renderBright;
+      if (tw.master === BEAT || tw.master === BEAT_STOPPING) {
+        tw.fadeFromColor  = cloneColor(tw.primaryColor);
+        tw.fadeFromBright = tw.brightness;
+      }
+      tw.fadeStart = now; tw.fadeDuration = ms;
+      tw.master = FADING_OUT;
+      return;
+    }
+
+    if (cmd === 'BLACKOUT') {
+      tw.master = DARK; tw.overlay = OVL_NONE;
+      tw.renderColor = {r:0,g:0,b:0}; tw.renderBright = 0;
+      return;
+    }
+
+    if (cmd === 'SYKE PAEAELLE') {
+      tw.beatEnabled = true;
+      if (tw.master === STATIC || tw.master === COLOR_CHANGE) {
+        tw.lastBeatMs = now; tw.master = BEAT;
+      } else if (tw.master === BEAT_STOPPING) {
+        tw.master = BEAT;
+      }
+      return;
+    }
+
+    if (cmd === 'SYKE POIS') {
+      tw.beatEnabled = false;
+      if (tw.master === BEAT) tw.master = BEAT_STOPPING;
+      return;
+    }
+
+    if (cmd.startsWith('SYKAEHDYS ')) {
+      if (tw.overlay === OVL_NONE) {
+        tw.ovlDuration = parseInt(cmd.slice(10)) || 0;
+        tw.ovlStart    = now;
+        tw.overlay     = OVL_SYKAEHDYS;
+      }
+      return;
+    }
+
+    if (cmd === 'SYKAEHDYS2') {
+      tw.ovlSydaeriColor  = cloneColor(tw.renderColor);   // capture return-to target
+      tw.ovlSydaeriBright = tw.renderBright;
+      tw.ovlStart = now; tw.overlay = OVL_SYKAEHDYS2;
+      return;
+    }
+
+    if (cmd === 'SYDAERI PAEAELLE') {
+      tw.ovlDuration = 0; tw.ovlStart = now; tw.ovlSydaeriNextMs = 0;
+      tw.overlay = OVL_SYDAERI;
+      return;
+    }
+
+    if (cmd === 'SYDAERI POIS') {
+      if (tw.overlay === OVL_SYDAERI) tw.overlay = OVL_NONE;
+      return;
+    }
+
+    if (cmd.startsWith('KIRKKAUS ')) {
+      tw.brightness = parseInt(cmd.slice(9)) || 0;
+      return;
+    }
+
+    if (cmd.startsWith('TEMPO ')) {
+      var bpm = parseInt(cmd.slice(6)) || 50;
+      var newInterval = 60000 / Math.max(20, bpm);
+      if (tw.master === BEAT || tw.master === BEAT_STOPPING) {
+        var oldInterval = 60000 / Math.max(20, tw.tempo);
+        var beatPos = (now - tw.lastBeatMs) % oldInterval;
+        tw.lastBeatMs = now - (beatPos / oldInterval) * newInterval;
+      }
+      tw.tempo = bpm;
+      return;
+    }
+
+    if (cmd.startsWith('VAERI ')) {
+      var parts = cmd.slice(6).split(' ');
+      var rgb = parts[0].split(',');
+      var ms  = parseInt(parts[1]) || 0;
+      var newColor = { r: parseInt(rgb[0])||0, g: parseInt(rgb[1])||0, b: parseInt(rgb[2])||0 };
+      tw.primaryColor = newColor;
+      if (tw.master === STATIC && ms > 0) {
+        tw.fadeFromColor = cloneColor(tw.renderColor);
+        tw.fadeToColor   = cloneColor(newColor);
+        tw.fadeStart = now; tw.fadeDuration = ms;
+        tw.master = COLOR_CHANGE;
+      }
+      return;
+    }
+
+    if (cmd.startsWith('VAERI2 ')) {
+      var rgb = cmd.slice(7).split(',');
+      tw.secondaryColor = { r: parseInt(rgb[0])||0, g: parseInt(rgb[1])||0, b: parseInt(rgb[2])||0 };
+      tw.hasSecondary   = true;
+      return;
+    }
+  };
+})();
 </script>
 </body>
 </html>

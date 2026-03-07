@@ -341,7 +341,17 @@ bool tickOverlay(unsigned long now) {
       overlay = OVL_NONE;
       return false;
     }
-    writeBeatFrame(elapsed);
+    // Active beat phases fit within ACTIVE ms; beyond that ease the pre-overlay state back in
+    const unsigned long ACTIVE = 320UL;
+    unsigned long activeEnd = (beatIntervalMs < ACTIVE) ? beatIntervalMs : ACTIVE;
+    if (elapsed < activeEnd) {
+      writeBeatFrame(elapsed);
+    } else {
+      unsigned long silenceDur = beatIntervalMs - activeEnd;
+      float t = silenceDur > 0 ? (float)(elapsed - activeEnd) / (float)silenceDur : 1.0f;
+      if (t > 1.0f) t = 1.0f;
+      writeColor(ovlSydaeriColor, (uint8_t)(ovlSydaeriBright * easeInOut(t)));
+    }
     return true;
   }
 
@@ -447,6 +457,8 @@ void processCommand(char* cmd) {
 
   // SYKAEHDYS2 — one-shot lub-dub overlay; re-triggers from start if already running
   if (strcmp(cmd, "SYKAEHDYS2") == 0) {
+    ovlSydaeriColor  = renderColor;   // capture return-to target for silence fade
+    ovlSydaeriBright = renderBright;
     ovlStart = millis();
     overlay  = OVL_SYKAEHDYS2;
     return;

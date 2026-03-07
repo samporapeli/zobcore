@@ -2,6 +2,7 @@
 <html lang="fi">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zobcore — Tekninen kuvaus</title>
 <style>
@@ -106,8 +107,8 @@ Kaikki kerrokset käyttävät samaa tekstipohjaista komentoprotokollaa.</p>
 
 <table>
   <tr><th>Asetus</th><th>Arvo</th></tr>
-  <tr><td>SSID</td><td><code>Zobcore</code></td></tr>
-  <tr><td>Salasana</td><td><code>Uusipiha</code></td></tr>
+  <tr><td>SSID</td><td><code>{{WIFI_SSID}}</code></td></tr>
+  <tr><td>Salasana</td><td><code>{{WIFI_PASS}}</code></td></tr>
   <tr><td>ESP:n IP</td><td><code>192.168.4.1</code></td></tr>
   <tr><td>TCP-portti</td><td><code>9000</code></td></tr>
 </table>
@@ -334,7 +335,7 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 
 <h3>Selain näyttää "EI YHTEYTTÄ"</h3>
 <ol>
-  <li>Tarkista että laptop on yhdistettynä WiFi-verkkoon <code>Zobcore</code></li>
+  <li>Tarkista että laptop on yhdistettynä WiFi-verkkoon <code>{{WIFI_SSID}}</code></li>
   <li>Tarkista että <code>npm start</code> pyörii terminaalissa</li>
   <li>Tarkista terminaalilogi — näkyykö "Connected to ESP"?</li>
   <li>Jos serveri ei saa TCP-yhteyttä: varmista ESP:n virransyöttö (VCC ja CH_PD)</li>
