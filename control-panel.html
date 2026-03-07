@@ -43,7 +43,7 @@ header {
 #banner {
   font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
   padding: 5px 14px; border-radius: 3px; border: 1px solid var(--border);
-  transition: all 0.4s; min-width: 190px; text-align: center; white-space: nowrap;
+  transition: all 0.4s; width: 240px; text-align: center; white-space: nowrap;
 }
 #banner.ok     { color: var(--green); border-color: var(--green); background: #051208; }
 #banner.warn   { color: var(--amber); border-color: var(--amber); background: #120d02; }
@@ -270,24 +270,22 @@ input[type=range]::-moz-range-thumb {
       </div>
     </div>
 
-    <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--text);margin-bottom:8px">
-      <span style="min-width:56px;text-transform:uppercase">Kirkkaus</span>
-      <span id="kirkkaus-val" style="font-size:16px;min-width:32px;text-align:right">200</span>
-      <span style="color:var(--muted);font-size:9px;flex-shrink:0;width:28px;text-align:center">%</span>
-      <input type="range" id="kirkkaus-slider" min="0" max="255" value="200" step="1" style="flex:1;height:28px">
-      <span style="color:var(--muted);font-size:8px;white-space:nowrap;flex-shrink:0">[↑ ↓]</span>
-    </div>
+    <div style="display:grid;grid-template-columns:56px 5ch 28px 1fr auto;align-items:center;column-gap:8px;row-gap:8px;font-family:var(--mono);font-size:11px;color:var(--text)">
+      <span style="text-transform:uppercase">Kirkkaus</span>
+      <span id="kirkkaus-val" style="font-size:16px;text-align:right">200</span>
+      <span style="color:var(--muted);font-size:9px;text-align:center">%</span>
+      <input type="range" id="kirkkaus-slider" min="0" max="255" value="200" step="1" style="width:100%">
+      <span style="color:var(--muted);font-size:8px;white-space:nowrap">[↑ ↓]</span>
 
-    <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--text)">
-      <span style="min-width:56px;text-transform:uppercase">Tempo</span>
-      <span id="tempo-val" style="font-size:16px;min-width:32px;text-align:right">50</span>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font-size:9px;flex-shrink:0;line-height:1;width:28px">
+      <span style="text-transform:uppercase">Tempo</span>
+      <span id="tempo-val" style="font-size:16px;text-align:right">50</span>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font-size:9px;line-height:1">
         <span>1</span>
         <div style="width:12px;height:1px;background:currentColor;opacity:0.6"></div>
         <span>min</span>
       </div>
-      <input type="range" id="tempo-slider" min="20" max="180" value="50" step="1" style="flex:1;height:28px">
-      <span style="color:var(--muted);font-size:8px;white-space:nowrap;flex-shrink:0">[← →]</span>
+      <input type="range" id="tempo-slider" min="20" max="180" value="50" step="1" style="width:100%">
+      <span style="color:var(--muted);font-size:8px;white-space:nowrap">[← →]</span>
     </div>
 
     <div>
@@ -373,7 +371,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.7.3';
+var CP_VERSION    = '1.7.4';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
