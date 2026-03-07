@@ -255,7 +255,7 @@ input[type=range]::-moz-range-thumb {
       <div class="cue-grid cue-grid-3">
         <button class="cue-btn" data-action="SYKÄHDYS" data-key="z" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[Z]</span></span><span class="cue-sub">nopeus × 2</span></button>
         <button class="cue-btn" data-action="SYKÄHDYS2" data-key="x" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[X]</span></span><span class="cue-sub">tempo</span></button>
-        <button class="cue-btn sydaeri" data-action="SYDÄRI" data-key="c" style="font-size:14px;padding:16px 4px 12px"><span>SYDÄRI<span class="key-hint">[C]</span></span></button>
+        <button class="cue-btn sydaeri" id="btn-sydaeri" style="font-size:14px;padding:16px 4px 12px"><span>SYDÄRI<span class="key-hint">[C]</span></span><span class="cue-sub">pidä pohjassa</span></button>
       </div>
     </div>
 
@@ -365,7 +365,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.6.1';
+var CP_VERSION    = '1.6.2';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -499,7 +499,29 @@ function cmdPois()     { state.isOn = false; updateOnDisplay(); send('POIS ' + s
 function cmdBlackout() { state.isOn = false; updateOnDisplay(); send('BLACKOUT'); }
 function cmdSykahdys()   { send('SYKAEHDYS ' + state.speed * 2); }
 function cmdSykahdys2()  { send('SYKAEHDYS2'); }
-function cmdSydaeri()    { send('SYDAERI 4000'); }
+// ── SYDÄRI hold ──────────────────────────────────────
+var sydariActive = false;
+var sydariBtn    = document.getElementById('btn-sydaeri');
+
+function sydariPress() {
+  if (sydariActive) return;
+  sydariActive = true;
+  sydariBtn.classList.add('firing');
+  send('SYDAERI PAEAELLE');
+}
+function sydariRelease() {
+  if (!sydariActive) return;
+  sydariActive = false;
+  sydariBtn.classList.remove('firing');
+  send('SYDAERI POIS');
+}
+
+sydariBtn.addEventListener('mousedown',  sydariPress);
+sydariBtn.addEventListener('mouseup',    sydariRelease);
+sydariBtn.addEventListener('mouseleave', sydariRelease);
+sydariBtn.addEventListener('touchstart', function(e) { e.preventDefault(); sydariPress(); });
+sydariBtn.addEventListener('touchend',   sydariRelease);
+sydariBtn.addEventListener('touchcancel',sydariRelease);
 
 // ── VALMISTELE state ─────────────────────────────────
 var valmistele = {
@@ -606,7 +628,6 @@ var ACTION_MAP = {
   'SYKE POIS':   disableBeat,
   'SYKÄHDYS':    cmdSykahdys,
   'SYKÄHDYS2':   cmdSykahdys2,
-  'SYDÄRI':      cmdSydaeri,
   'BLACKOUT':    cmdBlackout,
   'VALMISTELE':  cmdValmistele,
 };
@@ -639,8 +660,9 @@ KEY_MAP['n']         = document.querySelector('[data-action="SYKE POIS"]');
 KEY_MAP['Backspace'] = document.getElementById('btn-blackout');
 KEY_MAP[' ']         = document.getElementById('btn-valmistele');
 
-document.addEventListener('keyup', function() {
+document.addEventListener('keyup', function(e) {
   kbdIndicator.classList.remove('active');
+  if (e.key.toLowerCase() === 'c') sydariRelease();
 });
 
 document.addEventListener('keydown', function(e) {
@@ -697,6 +719,13 @@ document.addEventListener('keydown', function(e) {
     state.secondaryColor = sc;
     send('VAERI2 '+sc.r+','+sc.g+','+sc.b);
     syncPaletteActive('palette-secondary', function() { return state.secondaryColor; });
+    return;
+  }
+
+  // C = SYDÄRI hold (press-and-hold, not a click)
+  if (e.key.toLowerCase() === 'c') {
+    e.preventDefault();
+    if (!e.repeat) sydariPress();
     return;
   }
 

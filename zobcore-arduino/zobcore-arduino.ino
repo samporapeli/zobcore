@@ -346,7 +346,7 @@ bool tickOverlay(unsigned long now) {
   }
 
   if (overlay == OVL_SYDAERI) {
-    if (elapsed >= ovlDuration) {
+    if (ovlDuration > 0 && elapsed >= ovlDuration) {
       overlay = OVL_NONE;
       return false;
     }
@@ -454,12 +454,28 @@ void processCommand(char* cmd) {
     return;
   }
 
-  // SYDAERI <ms> — sydänkohtaus: chaotic rapid color flicker
+  // SYDAERI PAEAELLE — start indefinitely (hold mode)
+  if (strcmp(cmd, "SYDAERI PAEAELLE") == 0) {
+    ovlDuration      = 0; // 0 = run until POIS
+    ovlStart         = millis();
+    ovlSydaeriNextMs = 0;
+    overlay          = OVL_SYDAERI;
+    ledFlash();
+    return;
+  }
+
+  // SYDAERI POIS — stop
+  if (strcmp(cmd, "SYDAERI POIS") == 0) {
+    if (overlay == OVL_SYDAERI) overlay = OVL_NONE;
+    return;
+  }
+
+  // SYDAERI <ms> — timed fallback (kept for compatibility)
   if (strncmp(cmd, "SYDAERI ", 8) == 0) {
     ovlDuration      = atol(cmd + 8);
     ovlStart         = millis();
     ovlSydaeriNextMs = 0;
-    overlay          = OVL_SYDAERI; // always overrides current overlay
+    overlay          = OVL_SYDAERI;
     ledFlash();
     return;
   }
