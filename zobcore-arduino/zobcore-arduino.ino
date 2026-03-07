@@ -111,7 +111,12 @@ uint8_t cmdBufIdx = 0;
 // Brightness and color are gamma-corrected independently so all
 // channels reach zero at the same brightness value.
 void writeColor(Color c, uint8_t bright) {
-  float scale = applyGamma(bright) / 255.0f;
+  // Colour channels use the gamma LUT (perceptually linear mixing).
+  // Brightness uses a float gamma-2 curve so all channels reach zero together
+  // AND there is no dead zone at the low end (unlike the LUT which rounds to 0
+  // for inputs < 28).
+  float b = bright / 255.0f;
+  float scale = b * b;
   analogWrite(PIN_R, (uint8_t)(applyGamma(c.r) * scale + 0.5f));
   analogWrite(PIN_G, (uint8_t)(applyGamma(c.g) * scale + 0.5f));
   analogWrite(PIN_B, (uint8_t)(applyGamma(c.b) * scale + 0.5f));
@@ -172,15 +177,16 @@ void tickBeat(unsigned long now) {
   unsigned long beatPos = (now - lastBeatMs) % beatIntervalMs;
   writeBeatFrame(beatPos);
 
-  // Graceful stop: cut to black once we enter the silence phase
+  // Graceful stop: once silence phase begins, restore static primary colour.
+  // Lights stay ON — only the beat animation stops.
   if (beatStopping) {
     unsigned long dubEnd = (unsigned long)(beatIntervalMs * 0.45f);
     if (beatPos >= dubEnd) {
-      writeColor({0, 0, 0}, 0);
-      isOn          = false;
-      currentBright = 0;
-      animMode      = ANIM_NONE;
-      beatStopping  = false;
+      currentColor  = colorPrimary;
+      currentBright = brightness;
+      writeColor(colorPrimary, brightness);
+      animMode     = ANIM_NONE;
+      beatStopping = false;
     }
   }
 }
@@ -263,7 +269,12 @@ void tickAnimation() {
       } else {
         writeColor(currentColor, currentBright);
       }
-      animMode = ANIM_NONE;
+      // Resume beat if it was running when sykähdys fired
+      if (beatEnabled && isOn) {
+        animMode = ANIM_BEAT;
+      } else {
+        animMode = ANIM_NONE;
+      }
     }
   }
 
@@ -443,7 +454,17 @@ void processCommand(char* cmd) {
   // TEMPO <bpm>
   if (strncmp(cmd, "TEMPO ", 6) == 0) {
     int bpm = atoi(cmd + 6);
-    if (bpm > 0) beatIntervalMs = 60000UL / bpm;
+    if (bpm > 0) {
+      unsigned long newInterval = 60000UL / bpm;
+      // Preserve phase position so the beat doesn't jump on tempo change
+      if (animMode == ANIM_BEAT && newInterval > 0) {
+        unsigned long now    = millis();
+        unsigned long beatPos = (now - lastBeatMs) % beatIntervalMs;
+        float phase  = (float)beatPos / (float)beatIntervalMs;
+        lastBeatMs   = now - (unsigned long)(phase * newInterval);
+      }
+      beatIntervalMs = newInterval;
+    }
     return;
   }
 }
