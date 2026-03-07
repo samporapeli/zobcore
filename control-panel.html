@@ -78,7 +78,7 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 }
 .section-label {
   font-family: var(--mono); font-size: 9px; letter-spacing: 3px;
-  color: var(--muted); text-transform: uppercase; margin-bottom: 8px;
+  color: var(--text); text-transform: uppercase; margin-bottom: 8px;
 }
 /* Cue buttons */
 .cue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -126,7 +126,7 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 .speed-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
 .speed-btn {
   background: var(--surface); border: 1px solid var(--border); color: var(--text);
-  font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+  font-family: var(--mono); font-size: 13px; letter-spacing: 1px;
   padding: 8px 4px; border-radius: 3px; cursor: pointer; text-align: center;
   line-height: 1.5; transition: all 0.08s; user-select: none;
 }
@@ -135,37 +135,37 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 /* Sliders */
 .slider-row { display: flex; align-items: center; gap: 10px; }
 .slider-val { font-family: var(--mono); font-size: 22px; color: var(--text); min-width: 44px; text-align: right; }
-.slider-lbl { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; min-width: 28px; }
+.slider-lbl { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; width: 40px; flex-shrink: 0; }
 input[type=range] {
   flex: 1; -webkit-appearance: none; appearance: none;
-  height: 44px; background: transparent; outline: none;
+  height: 36px; background: transparent; outline: none;
   cursor: pointer;
 }
 input[type=range]::-webkit-slider-runnable-track {
   background: linear-gradient(to right, var(--accent2) var(--fill, 0%), var(--dim) var(--fill, 0%));
-  height: 44px; border-radius: 4px;
+  height: 36px; border-radius: 4px;
 }
 input[type=range]::-moz-range-track {
-  background: var(--dim); height: 44px; border-radius: 4px;
+  background: var(--dim); height: 36px; border-radius: 4px;
 }
 input[type=range]::-moz-range-progress {
-  background: var(--accent2); height: 44px; border-radius: 4px 0 0 4px;
+  background: var(--accent2); height: 36px; border-radius: 4px 0 0 4px;
 }
 input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 3px; height: 44px;
+  -webkit-appearance: none; width: 3px; height: 36px;
   background: transparent; cursor: ew-resize;
 }
 input[type=range]::-moz-range-thumb {
-  width: 3px; height: 44px;
+  width: 3px; height: 36px;
   background: transparent; border: none; border-radius: 0; cursor: ew-resize;
 }
 /* Color palettes stacked rows */
 .palettes-section { display: flex; flex-direction: column; gap: 9px; }
 .palette-row { display: flex; align-items: center; gap: 8px; }
-.palette-lbl { font-family: var(--mono); font-size: 8px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; min-width: 48px; flex-shrink: 0; }
+.palette-lbl { font-family: var(--mono); font-size: 8px; letter-spacing: 2px; color: var(--text); text-transform: uppercase; min-width: 48px; flex-shrink: 0; }
 .palette-swatches { display: flex; gap: 4px; flex: 1; }
 .color-swatch {
-  flex: 1; height: 30px; border-radius: 3px; min-width: 0;
+  flex: 1; height: 36px; border-radius: 3px; min-width: 0;
   border: 2px solid transparent; cursor: pointer; transition: all 0.1s;
   position: relative;
 }
@@ -246,7 +246,7 @@ input[type=range]::-moz-range-thumb {
       <div class="cue-grid cue-grid-3" style="margin-bottom:8px">
         <button class="cue-btn cue-go" data-action="PÄÄLLE" id="btn-paalle"><span>PÄÄLLE<span class="key-hint">[9]</span></span></button>
         <button class="cue-btn" data-action="POIS"><span>POIS<span class="key-hint">[0]</span></span></button>
-        <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="v"><span>VALMISTELE<span class="key-hint">[V]</span></span></button>
+        <button class="cue-btn valmistele" data-action="VALMISTELE" id="btn-valmistele"><span>VALMISTELE<span class="key-hint">[SPACE]</span></span></button>
       </div>
       <div class="cue-grid" style="margin-bottom:8px">
         <button class="cue-btn cue-go" data-action="SYKE PÄÄLLE" id="btn-syke-paalle"><span>SYKE PÄÄLLE<span class="key-hint">[B]</span></span></button>
@@ -254,8 +254,8 @@ input[type=range]::-moz-range-thumb {
       </div>
       <div class="cue-grid cue-grid-3">
         <button class="cue-btn" data-action="SYKÄHDYS" data-key="z" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[Z]</span></span><span class="cue-sub">nopeus × 2</span></button>
-        <button class="cue-btn" data-action="SYKÄHDYS2" data-key="c" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[C]</span></span><span class="cue-sub">tempo</span></button>
-        <button class="cue-btn sydaeri" data-action="SYDÄRI" data-key="a" style="font-size:14px;padding:16px 4px 12px"><span>SYDÄRI<span class="key-hint">[A]</span></span><span class="cue-sub">sydänkohtaus</span></button>
+        <button class="cue-btn" data-action="SYKÄHDYS2" data-key="x" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[X]</span></span><span class="cue-sub">tempo</span></button>
+        <button class="cue-btn sydaeri" data-action="SYDÄRI" data-key="c" style="font-size:14px;padding:16px 4px 12px"><span>SYDÄRI<span class="key-hint">[C]</span></span></button>
       </div>
     </div>
 
@@ -269,22 +269,24 @@ input[type=range]::-moz-range-thumb {
       </div>
     </div>
 
-    <div>
-      <div class="section-label">Kirkkaus <span class="section-hint">[↑ ↓]</span></div>
-      <div class="slider-row">
-        <div class="slider-val" id="kirkkaus-val">200</div>
-        <div class="slider-lbl"></div>
-        <input type="range" id="kirkkaus-slider" min="0" max="255" value="200" step="1">
-      </div>
+    <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--text);margin-bottom:8px">
+      <span style="min-width:56px;text-transform:uppercase">Kirkkaus</span>
+      <span id="kirkkaus-val" style="font-size:16px;min-width:32px;text-align:right">200</span>
+      <span style="color:var(--muted);font-size:9px;flex-shrink:0;width:28px;text-align:center">%</span>
+      <input type="range" id="kirkkaus-slider" min="0" max="255" value="200" step="1" style="flex:1;height:28px">
+      <span style="color:var(--muted);font-size:8px;white-space:nowrap;flex-shrink:0">[↑ ↓]</span>
     </div>
 
-    <div>
-      <div class="section-label">Tempo <span class="section-hint">[← →]</span></div>
-      <div class="slider-row">
-        <div class="slider-val" id="tempo-val">50</div>
-        <div class="slider-lbl">1/MIN</div>
-        <input type="range" id="tempo-slider" min="20" max="180" value="50" step="1">
+    <div style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--text)">
+      <span style="min-width:56px;text-transform:uppercase">Tempo</span>
+      <span id="tempo-val" style="font-size:16px;min-width:32px;text-align:right">50</span>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font-size:9px;flex-shrink:0;line-height:1;width:28px">
+        <span>1</span>
+        <div style="width:12px;height:1px;background:currentColor;opacity:0.6"></div>
+        <span>min</span>
       </div>
+      <input type="range" id="tempo-slider" min="20" max="180" value="50" step="1" style="flex:1;height:28px">
+      <span style="color:var(--muted);font-size:8px;white-space:nowrap;flex-shrink:0">[← →]</span>
     </div>
 
     <div>
@@ -302,8 +304,8 @@ input[type=range]::-moz-range-thumb {
     </div>
 
     <div>
-      <button class="cue-btn blackout" data-action="BLACKOUT" data-key="x">
-        <span>BLACKOUT<span class="key-hint">[X]</span></span>
+      <button class="cue-btn blackout" data-action="BLACKOUT" id="btn-blackout">
+        <span>BLACKOUT<span class="key-hint">[BACKSPACE]</span></span>
         <span class="blackout-sub">välitön pimeys ilman häivytystä</span>
       </button>
     </div>
@@ -363,7 +365,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.5.6';
+var CP_VERSION    = '1.6.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -375,11 +377,11 @@ var COLORS = [
   { name:'Lämmin punainen',     r:255, g:20,  b:15  },
   { name:'Täyteläinen punainen',r:220, g:25,  b:55  },
   { name:'Kuuma pinkki',        r:255, g:15,  b:130 },
+  { name:'Violetti',            r:130, g:15,  b:255 },
+  { name:'Jäänsininen',         r:15,  g:80,  b:255 },
+  { name:'Kylmä valkoinen',     r:200, g:220, b:255 },
   { name:'Oranssi',             r:255, g:110, b:15  },
   { name:'Amber',               r:255, g:180, b:15  },
-  { name:'Kylmä valkoinen',     r:200, g:220, b:255 },
-  { name:'Jäänsininen',         r:15,  g:80,  b:255 },
-  { name:'Violetti',            r:130, g:15,  b:255 },
   { name:'Smaragdi',            r:15,  g:200, b:60  },
 ];
 
@@ -630,11 +632,12 @@ document.querySelectorAll('.cue-btn[data-key]').forEach(function(btn) {
 
 var kbdIndicator = document.getElementById('kbd-indicator');
 
-// 9 = PÄÄLLE, 0 = POIS, b/n = SYKE
-KEY_MAP['9'] = document.querySelector('[data-action="PÄÄLLE"]');
-KEY_MAP['0'] = document.querySelector('[data-action="POIS"]');
-KEY_MAP['b'] = document.querySelector('[data-action="SYKE PÄÄLLE"]');
-KEY_MAP['n'] = document.querySelector('[data-action="SYKE POIS"]');
+KEY_MAP['9']         = document.querySelector('[data-action="PÄÄLLE"]');
+KEY_MAP['0']         = document.querySelector('[data-action="POIS"]');
+KEY_MAP['b']         = document.querySelector('[data-action="SYKE PÄÄLLE"]');
+KEY_MAP['n']         = document.querySelector('[data-action="SYKE POIS"]');
+KEY_MAP['Backspace'] = document.getElementById('btn-blackout');
+KEY_MAP[' ']         = document.getElementById('btn-valmistele');
 
 document.addEventListener('keyup', function() {
   kbdIndicator.classList.remove('active');

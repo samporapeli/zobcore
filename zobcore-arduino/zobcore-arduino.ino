@@ -165,10 +165,10 @@ Color blendColor(Color a, Color b, float t) {
 //
 // Returns: true when currently in the trailing silence (for BEAT_STOPPING).
 bool writeBeatFrame(unsigned long beatPos) {
-  const unsigned long LUB_MS = 150UL;
-  const unsigned long GAP_MS =  60UL;
-  const unsigned long DUB_MS = 250UL;
-  const unsigned long ACTIVE = LUB_MS + GAP_MS + DUB_MS; // 460 ms
+  const unsigned long LUB_MS = 100UL;
+  const unsigned long GAP_MS =  40UL;
+  const unsigned long DUB_MS = 180UL;
+  const unsigned long ACTIVE = LUB_MS + GAP_MS + DUB_MS; // 320 ms
 
   unsigned long lubEnd, gapEnd, dubEnd;
   if (beatIntervalMs >= ACTIVE) {
