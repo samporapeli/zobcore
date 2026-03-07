@@ -415,22 +415,17 @@ void processCommand(char* cmd) {
     return;
   }
 
-  // VAERI2 POIS  or  VAERI2 <r>,<g>,<b>
+  // VAERI2 <r>,<g>,<b>
   // Sets secondary color only — beat is controlled by SYKE PAEAELLE/POIS
   if (strncmp(cmd, "VAERI2 ", 7) == 0) {
-    char* ptr = cmd + 7;
-    if (strcmp(ptr, "POIS") == 0) {
-      hasSecondary = false;
-    } else {
-      int r, g, b;
-      if (sscanf(ptr, "%d,%d,%d", &r, &g, &b) == 3) {
-        colorSecondary = {
-          (uint8_t)constrain(r, 0, 255),
-          (uint8_t)constrain(g, 0, 255),
-          (uint8_t)constrain(b, 0, 255)
-        };
-        hasSecondary = true;
-      }
+    int r, g, b;
+    if (sscanf(cmd + 7, "%d,%d,%d", &r, &g, &b) == 3) {
+      colorSecondary = {
+        (uint8_t)constrain(r, 0, 255),
+        (uint8_t)constrain(g, 0, 255),
+        (uint8_t)constrain(b, 0, 255)
+      };
+      hasSecondary = true;
     }
     return;
   }

@@ -131,16 +131,18 @@ input[type=range]::-webkit-slider-thumb {
   background: var(--accent2); border-radius: 50%; cursor: pointer;
 }
 input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
-/* Color palettes side by side */
-.palettes-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.palette-group { display: flex; flex-direction: column; gap: 7px; }
-.palette-swatches { display: flex; flex-direction: column; gap: 4px; }
+/* Color palettes stacked rows */
+.palettes-section { display: flex; flex-direction: column; gap: 5px; }
+.palette-row { display: flex; align-items: center; gap: 8px; }
+.palette-lbl { font-family: var(--mono); font-size: 8px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; min-width: 48px; flex-shrink: 0; }
+.palette-swatches { display: flex; gap: 4px; flex: 1; }
 .color-swatch {
-  width: 100%; height: 24px; border-radius: 3px;
+  flex: 1; height: 24px; border-radius: 3px; min-width: 0;
   border: 2px solid transparent; cursor: pointer; transition: all 0.1s;
 }
 .color-swatch:hover { filter: brightness(1.3); border-color: rgba(255,255,255,0.3); }
-.color-swatch.active { border-color: #fff; filter: brightness(1.2); box-shadow: 0 0 7px rgba(255,255,255,0.25); }
+.color-swatch.active { box-shadow: inset 0 0 0 2px #000, 0 0 0 2px #fff; filter: brightness(1.2); }
+.syke-hint { font-family: var(--mono); font-size: 8px; color: var(--muted); margin-top: 4px; }
 /* Right: Status */
 .status {
   padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0;
@@ -247,17 +249,17 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     </div>
 
     <div>
-      <div class="palettes-row">
-        <div class="palette-group">
-          <div class="section-label" style="margin-bottom:4px">Pääväri</div>
+      <div class="palettes-section">
+        <div class="palette-row">
+          <div class="palette-lbl">Pääväri</div>
           <div class="palette-swatches" id="palette-primary"></div>
         </div>
-        <div class="palette-group">
-          <div class="section-label" style="margin-bottom:2px">Toinen väri</div>
-          <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:5px;line-height:1.4">[B] syke päälle / pois</div>
+        <div class="palette-row">
+          <div class="palette-lbl">Toinen</div>
           <div class="palette-swatches" id="palette-secondary"></div>
         </div>
       </div>
+      <div class="syke-hint" id="syke-hint">[B] syke päälle / pois &nbsp;·&nbsp; tuplaklikkaa pääväriä = aseta molemmille</div>
     </div>
 
     <div>
@@ -321,7 +323,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.1.0';
+var CP_VERSION    = '1.1.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -330,14 +332,14 @@ var AMBER_LATENCY_TOTAL   = 200;
 var RED_AGE      = 2000;
 
 var COLORS = [
-  { name:'Lämmin punainen', r:255, g:20,  b:0   },
-  { name:'Tumma karmiini',  r:180, g:0,   b:0   },
-  { name:'Kuuma pinkki',    r:255, g:0,   b:80  },
-  { name:'Amber',           r:255, g:100, b:0   },
+  { name:'Lämmin punainen', r:255, g:20,  b:15  },
+  { name:'Kuuma pinkki',    r:255, g:15,  b:130 },
+  { name:'Oranssi',         r:255, g:110, b:15  },
+  { name:'Amber',           r:255, g:180, b:15  },
   { name:'Kylmä valkoinen', r:200, g:220, b:255 },
-  { name:'Jäänsininen',     r:0,   g:80,  b:255 },
-  { name:'Violetti',        r:140, g:0,   b:255 },
-  { name:'Smaragdi',        r:0,   g:200, b:60  },
+  { name:'Jäänsininen',     r:15,  g:80,  b:255 },
+  { name:'Violetti',        r:130, g:15,  b:255 },
+  { name:'Smaragdi',        r:15,  g:200, b:60  },
 ];
 
 // ── State ───────────────────────────────────────────
@@ -346,7 +348,7 @@ var state = {
   kirkkaus:       200,
   tempo:          80,
   primaryColor:   COLORS[0],
-  secondaryColor: null,
+  secondaryColor: COLORS[0],  // same as primary = single-color beat (no separate secondary)
   beatEnabled:    false,
   pongs: {
     PROXY:   { time: null, rtt: null },
@@ -478,12 +480,8 @@ function cmdValmistele() {
     send('TEMPO ' + state.tempo);
     var c = state.primaryColor;
     send('VAERI ' + c.r + ',' + c.g + ',' + c.b + ' 0');
-    if (state.secondaryColor) {
-      var c2 = state.secondaryColor;
-      send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b);
-    } else {
-      send('VAERI2 POIS');
-    }
+    var c2 = state.secondaryColor;
+    send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b);
     if (state.beatEnabled) {
       send('SYKE PAEAELLE');
     } else {
@@ -708,11 +706,27 @@ function buildPalette(containerId, onSelect, getActive) {
     sw.addEventListener('click', function() {
       onSelect(color);
       syncPaletteActive(containerId, getActive);
-      if (containerId === 'palette-secondary')
+      if (containerId === 'palette-secondary') {
+        state.secondaryColor = color;
         send('VAERI2 '+color.r+','+color.g+','+color.b);
-      if (containerId === 'palette-primary')
+      }
+      if (containerId === 'palette-primary') {
+        state.primaryColor = color;
         send('VAERI '+color.r+','+color.g+','+color.b+' '+state.speed);
+        syncPaletteActive('palette-secondary', function() { return state.secondaryColor; });
+      }
     });
+    // Double-click on primary: set both primary and secondary
+    if (containerId === 'palette-primary') {
+      sw.addEventListener('dblclick', function() {
+        state.primaryColor = color;
+        state.secondaryColor = color;
+        send('VAERI '+color.r+','+color.g+','+color.b+' '+state.speed);
+        send('VAERI2 '+color.r+','+color.g+','+color.b);
+        syncPaletteActive('palette-primary',   function() { return state.primaryColor; });
+        syncPaletteActive('palette-secondary', function() { return state.secondaryColor; });
+      });
+    }
     container.appendChild(sw);
   });
   syncPaletteActive(containerId, getActive);
@@ -737,13 +751,24 @@ buildPalette('palette-secondary',
   function()  { return state.secondaryColor; });
 
 // Beat enable/disable
+function updateSykeDisplay() {
+  var el = document.getElementById('syke-hint');
+  if (!el) return;
+  if (state.beatEnabled) {
+    el.innerHTML = '<span style="color:var(--green)">&#9679; SYKE PÄÄLLÄ</span> <span style="opacity:0.5">[B] pois &nbsp;&middot;&nbsp; tuplaklikkaa pääväriä = aseta molemmille</span>';
+  } else {
+    el.innerHTML = '[B] syke päälle / pois &nbsp;&middot;&nbsp; tuplaklikkaa pääväriä = aseta molemmille';
+  }
+}
 function enableBeat() {
   state.beatEnabled = true;
   send('SYKE PAEAELLE');
+  updateSykeDisplay();
 }
 function disableBeat() {
   state.beatEnabled = false;
   send('SYKE POIS');
+  updateSykeDisplay();
 }
 
 // ── Pings ────────────────────────────────────────────
@@ -891,6 +916,7 @@ setInterval(updateClock, 1000);
 
 // ── Boot ─────────────────────────────────────────────
 updateValmisteleDisplay();
+updateSykeDisplay();
 wsConnect();
 </script>
 </body>
