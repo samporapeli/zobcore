@@ -445,12 +445,10 @@ void processCommand(char* cmd) {
     return;
   }
 
-  // SYKAEHDYS2 — one-shot lub-dub overlay
+  // SYKAEHDYS2 — one-shot lub-dub overlay; re-triggers from start if already running
   if (strcmp(cmd, "SYKAEHDYS2") == 0) {
-    if (overlay == OVL_NONE) {
-      ovlStart = millis();
-      overlay  = OVL_SYKAEHDYS2;
-    }
+    ovlStart = millis();
+    overlay  = OVL_SYKAEHDYS2;
     return;
   }
 
