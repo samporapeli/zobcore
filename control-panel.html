@@ -138,17 +138,17 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 .slider-lbl { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; min-width: 28px; }
 input[type=range] {
   flex: 1; -webkit-appearance: none; appearance: none;
-  height: 28px; background: var(--dim); border-radius: 4px; outline: none;
+  height: 44px; background: var(--dim); border-radius: 4px; outline: none;
   cursor: pointer;
 }
 input[type=range]::-webkit-slider-runnable-track {
-  background: transparent; height: 28px; border-radius: 4px;
+  background: transparent; height: 44px; border-radius: 4px;
 }
 input[type=range]::-moz-range-track {
-  background: transparent; height: 28px; border-radius: 4px;
+  background: transparent; height: 44px; border-radius: 4px;
 }
 input[type=range]::-moz-range-progress {
-  background: var(--accent2); height: 28px; border-radius: 4px 0 0 4px;
+  background: var(--accent2); height: 44px; border-radius: 4px 0 0 4px;
 }
 input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; width: 18px; height: 44px;
@@ -359,7 +359,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.5.2';
+var CP_VERSION    = '1.5.3';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
