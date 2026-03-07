@@ -233,8 +233,8 @@ input[type=range]::-moz-range-thumb {
     <span class="server-note">Palvelin ei käynnissä &mdash; aja projektin kansiossa: <code>npm install &amp;&amp; npm start</code></span>
   </div>
   <div id="hint-wifi" class="hidden">
-    <div class="wifi-item"><span class="wifi-lbl">WiFi</span><span class="wifi-val" id="wifi-ssid"></span></div>
-    <div class="wifi-item"><span class="wifi-lbl">Salasana</span><span class="wifi-val" id="wifi-pass"></span></div>
+    <div class="wifi-item"><span class="wifi-lbl">WiFi</span><span class="wifi-val">{{WIFI_SSID}}</span></div>
+    <div class="wifi-item"><span class="wifi-lbl">Salasana</span><span class="wifi-val">{{WIFI_PASS}}</span></div>
     <span class="wifi-note">ESP ei vastaa &mdash; yhdistä ensin WiFi-verkkoon</span>
   </div>
 </div>
@@ -373,7 +373,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.7.2';
+var CP_VERSION    = '1.7.3';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -470,13 +470,6 @@ function handleMessage(msg) {
     return;
   }
 
-  // CONFIG wifi <ssid> <password>
-  var wifiMatch = msg.match(/^CONFIG wifi (\S+) (\S+)$/);
-  if (wifiMatch) {
-    document.getElementById('wifi-ssid').textContent = wifiMatch[1];
-    document.getElementById('wifi-pass').textContent = wifiMatch[2];
-    return;
-  }
 
   // PONG PROXY <ts>, PONG ESP <ts>, PONG ARDUINO <ts>
   var pongMatch = msg.match(/^PONG (PROXY|ESP|ARDUINO) (\d+)$/);

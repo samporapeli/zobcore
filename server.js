@@ -50,7 +50,6 @@ wss.on('connection', ws => {
   clients.add(ws);
   log('WS', 'Browser connected ('+clients.size+' total)');
   ws.send('VERSION server ser-' + VERSION);
-  ws.send('CONFIG wifi ' + WIFI_SSID + ' ' + WIFI_PASS);
   // Reset TCP backoff so reconnection is fast when a client opens the panel
   if (!tcpConnected) { clearTimeout(tcpTimer); tcpDelay = 1000; tcpTimer = setTimeout(tcpConnect, 100); }
 
