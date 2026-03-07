@@ -107,6 +107,10 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 .cue-btn.valmistele:hover           { border-color: var(--amber); color: var(--amber); background: #12100a; }
 .cue-btn.valmistele:active,
 .cue-btn.valmistele.firing          { background: var(--amber); color: #000; border-color: var(--amber); }
+/* Sydäri — sydänkohtaus */
+.cue-btn.sydaeri:hover              { border-color: #ff3060; color: #ff3060; background: #130308; }
+.cue-btn.sydaeri:active,
+.cue-btn.sydaeri.firing             { background: #ff3060; color: #fff; border-color: #ff3060; }
 /* Active state glow — lights on or beat on */
 .cue-btn.lights-on,
 .cue-btn.syke-on                    { border-color: var(--green); color: var(--green); background: #051208; }
@@ -225,9 +229,10 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
   <div class="controls">
     <div>
       <div class="section-label">Komennot</div>
-      <div class="cue-grid" style="margin-bottom:8px">
+      <div class="cue-grid cue-grid-3" style="margin-bottom:8px">
         <button class="cue-btn cue-go" data-action="PÄÄLLE" id="btn-paalle"><span>PÄÄLLE<span class="key-hint">[9]</span></span></button>
         <button class="cue-btn" data-action="POIS"><span>POIS<span class="key-hint">[0]</span></span></button>
+        <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="v"><span>VALMISTELE<span class="key-hint">[V]</span></span></button>
       </div>
       <div class="cue-grid" style="margin-bottom:8px">
         <button class="cue-btn cue-go" data-action="SYKE PÄÄLLE" id="btn-syke-paalle"><span>SYKE PÄÄLLE<span class="key-hint">[B]</span></span></button>
@@ -236,7 +241,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
       <div class="cue-grid cue-grid-3">
         <button class="cue-btn" data-action="SYKÄHDYS" data-key="z" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[Z]</span></span><span class="cue-sub">nopeus × 2</span></button>
         <button class="cue-btn" data-action="SYKÄHDYS2" data-key="c" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[C]</span></span><span class="cue-sub">tempo</span></button>
-        <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="v" style="font-size:14px;padding:16px 4px 12px"><span>VALMISTELE<span class="key-hint">[V]</span></span></button>
+        <button class="cue-btn sydaeri" data-action="SYDÄRI" data-key="a" style="font-size:14px;padding:16px 4px 12px"><span>SYDÄRI<span class="key-hint">[A]</span></span><span class="cue-sub">sydänkohtaus</span></button>
       </div>
     </div>
 
@@ -344,7 +349,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.4.1';
+var CP_VERSION    = '1.5.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -478,6 +483,7 @@ function cmdPois()     { state.isOn = false; updateOnDisplay(); send('POIS ' + s
 function cmdBlackout() { state.isOn = false; updateOnDisplay(); send('BLACKOUT'); }
 function cmdSykahdys()   { send('SYKAEHDYS ' + state.speed * 2); }
 function cmdSykahdys2()  { send('SYKAEHDYS2'); }
+function cmdSydaeri()    { send('SYDAERI 4000'); }
 
 // ── VALMISTELE state ─────────────────────────────────
 var valmistele = {
@@ -584,6 +590,7 @@ var ACTION_MAP = {
   'SYKE POIS':   disableBeat,
   'SYKÄHDYS':    cmdSykahdys,
   'SYKÄHDYS2':   cmdSykahdys2,
+  'SYDÄRI':      cmdSydaeri,
   'BLACKOUT':    cmdBlackout,
   'VALMISTELE':  cmdValmistele,
 };

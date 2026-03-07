@@ -88,11 +88,22 @@ unsigned long lastBeatMs     = 0;
 
 // ── OVERLAY STATE ─────────────────────────────────────
 // Overlays fire on top of any master state for a fixed duration.
-enum OverlayState { OVL_NONE, OVL_SYKAEHDYS, OVL_SYKAEHDYS2 };
+enum OverlayState { OVL_NONE, OVL_SYKAEHDYS, OVL_SYKAEHDYS2, OVL_SYDAERI };
 
 OverlayState overlay       = OVL_NONE;
 unsigned long ovlStart     = 0;
-unsigned long ovlDuration  = 0;  // used by OVL_SYKAEHDYS
+unsigned long ovlDuration  = 0;  // used by OVL_SYKAEHDYS and OVL_SYDAERI
+
+// SYDAERI: rapid random color flicker (sydänkohtaus — heart attack effect)
+static const Color SYDAERI_PALETTE[] = {
+  {255,0,0}, {0,255,0}, {0,0,255},
+  {0,255,255}, {255,0,255}, {255,220,0},
+  {255,255,255}
+};
+static const uint8_t SYDAERI_PALETTE_SIZE = 7;
+Color         ovlSydaeriColor  = {255, 0, 0};
+uint8_t       ovlSydaeriBright = 255;
+unsigned long ovlSydaeriNextMs = 0;
 
 // ── ONBOARD LED ──────────────────────────────────────
 unsigned long ledOffAt = 0;
@@ -114,14 +125,19 @@ char    cmdBuf[128];
 uint8_t cmdBufIdx = 0;
 
 // ── RENDER ───────────────────────────────────────────
-// Brightness uses a float gamma-2 curve so all channels reach zero together
-// with no dead zone at the low end.
+// Brightness uses a float gamma-2 curve. A floor of 1 prevents a dead zone
+// at low values: any non-zero channel at non-zero brightness stays visible.
 void writeColor(Color c, uint8_t bright) {
   float b = bright / 255.0f;
   float scale = b * b;
-  analogWrite(PIN_R, (uint8_t)(applyGamma(c.r) * scale + 0.5f));
-  analogWrite(PIN_G, (uint8_t)(applyGamma(c.g) * scale + 0.5f));
-  analogWrite(PIN_B, (uint8_t)(applyGamma(c.b) * scale + 0.5f));
+  auto ch = [&](uint8_t ch) -> uint8_t {
+    if (ch == 0 || bright == 0) return 0;
+    uint8_t v = (uint8_t)(applyGamma(ch) * scale + 0.5f);
+    return v == 0 ? 1 : v;
+  };
+  analogWrite(PIN_R, ch(c.r));
+  analogWrite(PIN_G, ch(c.g));
+  analogWrite(PIN_B, ch(c.b));
 }
 
 Color blendColor(Color a, Color b, float t) {
@@ -329,6 +345,21 @@ bool tickOverlay(unsigned long now) {
     return true;
   }
 
+  if (overlay == OVL_SYDAERI) {
+    if (elapsed >= ovlDuration) {
+      overlay = OVL_NONE;
+      return false;
+    }
+    if (now >= ovlSydaeriNextMs) {
+      uint8_t idx  = random(SYDAERI_PALETTE_SIZE);
+      ovlSydaeriColor  = SYDAERI_PALETTE[idx];
+      ovlSydaeriBright = random(100, 256);
+      ovlSydaeriNextMs = now + random(25, 95);
+    }
+    writeColor(ovlSydaeriColor, ovlSydaeriBright);
+    return true;
+  }
+
   return false;
 }
 
@@ -423,6 +454,16 @@ void processCommand(char* cmd) {
     return;
   }
 
+  // SYDAERI <ms> — sydänkohtaus: chaotic rapid color flicker
+  if (strncmp(cmd, "SYDAERI ", 8) == 0) {
+    ovlDuration      = atol(cmd + 8);
+    ovlStart         = millis();
+    ovlSydaeriNextMs = 0;
+    overlay          = OVL_SYDAERI; // always overrides current overlay
+    ledFlash();
+    return;
+  }
+
   // SYKE PAEAELLE — enable beat
   if (strcmp(cmd, "SYKE PAEAELLE") == 0) {
     beatEnabled = true;
@@ -513,6 +554,7 @@ void processCommand(char* cmd) {
 
 // ── SETUP ─────────────────────────────────────────────
 void setup() {
+  randomSeed(analogRead(A0));
   Serial.begin(9600);
   ESP_SERIAL.begin(115200);
 
