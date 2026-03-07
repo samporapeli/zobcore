@@ -149,10 +149,13 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 .color-swatch {
   flex: 1; height: 30px; border-radius: 3px; min-width: 0;
   border: 2px solid transparent; cursor: pointer; transition: all 0.1s;
+  position: relative;
 }
 .color-swatch:hover { filter: brightness(1.3); border-color: rgba(255,255,255,0.3); }
 .color-swatch.active { box-shadow: inset 0 0 0 2px #000, 0 0 0 2px #fff; filter: brightness(1.2); }
+.swatch-key { position: absolute; bottom: 2px; right: 3px; font-family: var(--mono); font-size: 7px; color: rgba(255,255,255,0.6); text-shadow: 0 0 3px rgba(0,0,0,0.9); line-height: 1; pointer-events: none; }
 .syke-hint { font-family: var(--mono); font-size: 8px; color: var(--muted); margin-top: 4px; }
+.section-hint { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: var(--muted); opacity: 0.6; margin-left: 6px; text-transform: none; font-weight: 400; }
 /* Right: Status */
 .status {
   padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0;
@@ -231,8 +234,8 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
         <button class="cue-btn" data-action="SYKE POIS"><span>SYKE POIS<span class="key-hint">[N]</span></span></button>
       </div>
       <div class="cue-grid cue-grid-3">
-        <button class="cue-btn" data-action="SYKÄHDYS" data-key="s" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[S]</span></span><span class="cue-sub">nopeus × 2</span></button>
-        <button class="cue-btn" data-action="SYKÄHDYS2" data-key="d" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[D]</span></span><span class="cue-sub">tempo</span></button>
+        <button class="cue-btn" data-action="SYKÄHDYS" data-key="z" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[Z]</span></span><span class="cue-sub">nopeus × 2</span></button>
+        <button class="cue-btn" data-action="SYKÄHDYS2" data-key="c" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[C]</span></span><span class="cue-sub">tempo</span></button>
         <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="v" style="font-size:14px;padding:16px 4px 12px"><span>VALMISTELE<span class="key-hint">[V]</span></span></button>
       </div>
     </div>
@@ -248,7 +251,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     </div>
 
     <div>
-      <div class="section-label">Kirkkaus</div>
+      <div class="section-label">Kirkkaus <span class="section-hint">[← →]</span></div>
       <div class="slider-row">
         <div class="slider-val" id="kirkkaus-val">200</div>
         <div class="slider-lbl"></div>
@@ -257,7 +260,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     </div>
 
     <div>
-      <div class="section-label">Tempo</div>
+      <div class="section-label">Tempo <span class="section-hint">[, .]</span></div>
       <div class="slider-row">
         <div class="slider-val" id="tempo-val">50</div>
         <div class="slider-lbl">1/MIN</div>
@@ -341,7 +344,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.3.0';
+var CP_VERSION    = '1.4.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -572,7 +575,7 @@ setInterval(function() {
     if (valmistele.arduinoGoneAfter === null) valmistele.arduinoGoneAfter = Date.now();
   }
   arduinoWasOk = arduinoOk;
-}, 2000);
+}, 1000);
 
 var ACTION_MAP = {
   'PÄÄLLE':      cmdPaalle,
@@ -653,6 +656,26 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
+  // Q-O = primary colors, A-L = secondary colors
+  var pk = PRIMARY_KEYS.indexOf(e.key.toLowerCase());
+  if (pk !== -1 && pk < COLORS.length) {
+    e.preventDefault();
+    var pc = COLORS[pk];
+    state.primaryColor = pc;
+    send('VAERI '+pc.r+','+pc.g+','+pc.b+' '+state.speed);
+    syncPaletteActive('palette-primary', function() { return state.primaryColor; });
+    return;
+  }
+  var sk = SECONDARY_KEYS.indexOf(e.key.toLowerCase());
+  if (sk !== -1 && sk < COLORS.length) {
+    e.preventDefault();
+    var sc = COLORS[sk];
+    state.secondaryColor = sc;
+    send('VAERI2 '+sc.r+','+sc.g+','+sc.b);
+    syncPaletteActive('palette-secondary', function() { return state.secondaryColor; });
+    return;
+  }
+
   var btn = KEY_MAP[e.key.toLowerCase()] || KEY_MAP[e.key];
   if (btn) { e.preventDefault(); btn.click(); }
 });
@@ -715,7 +738,11 @@ document.getElementById('tempo-val').textContent = state.tempo;
 updateSliderFill(tempoSlider);
 
 // ── Color palettes ───────────────────────────────────
+var PRIMARY_KEYS   = ['q','w','e','r','t','y','u','i','o'];
+var SECONDARY_KEYS = ['a','s','d','f','g','h','j','k','l'];
+
 function buildPalette(containerId, onSelect, getActive) {
+  var keys = containerId === 'palette-primary' ? PRIMARY_KEYS : SECONDARY_KEYS;
   var container = document.getElementById(containerId);
   container.innerHTML = '';
   COLORS.forEach(function(color, idx) {
@@ -723,7 +750,13 @@ function buildPalette(containerId, onSelect, getActive) {
     sw.className = 'color-swatch';
     sw.dataset.idx = String(idx);
     sw.style.background = 'rgb('+color.r+','+color.g+','+color.b+')';
-    sw.title = color.name;
+    sw.title = color.name + (keys[idx] ? ' ['+keys[idx].toUpperCase()+']' : '');
+    if (keys[idx]) {
+      var kl = document.createElement('span');
+      kl.className = 'swatch-key';
+      kl.textContent = keys[idx].toUpperCase();
+      sw.appendChild(kl);
+    }
     sw.addEventListener('click', function() {
       onSelect(color);
       syncPaletteActive(containerId, getActive);
