@@ -365,7 +365,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.6.2';
+var CP_VERSION    = '1.6.4';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -695,7 +695,7 @@ document.addEventListener('keydown', function(e) {
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
     state.kirkkaus = Math.min(255, Math.max(0, state.kirkkaus + (e.key === 'ArrowUp' ? 1 : -1)));
-    document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
+    document.getElementById('kirkkaus-val').textContent = kirkkausPct(state.kirkkaus);
     kirkkausSlider.value = state.kirkkaus;
     updateSliderFill(kirkkausSlider);
     send('KIRKKAUS ' + state.kirkkaus);
@@ -765,16 +765,18 @@ document.querySelectorAll('input[type=range], input[type=checkbox]').forEach(fun
 });
 
 // ── Kirkkaus slider ──────────────────────────────────
+function kirkkausPct(v) { return (v / 255 * 100).toFixed(1); }
+
 var sendKirkkaus = makeThrottle(function() { send('KIRKKAUS ' + state.kirkkaus); }, 50);
 var kirkkausSlider = document.getElementById('kirkkaus-slider');
 kirkkausSlider.addEventListener('input', function(e) {
   state.kirkkaus = parseInt(e.target.value);
-  document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
+  document.getElementById('kirkkaus-val').textContent = kirkkausPct(state.kirkkaus);
   updateSliderFill(e.target);
   sendKirkkaus();
 });
 state.kirkkaus = parseInt(kirkkausSlider.value);
-document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
+document.getElementById('kirkkaus-val').textContent = kirkkausPct(state.kirkkaus);
 updateSliderFill(kirkkausSlider);
 
 // ── Tempo slider ─────────────────────────────────────
