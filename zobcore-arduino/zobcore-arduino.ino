@@ -81,7 +81,7 @@ uint8_t fadeFromBright  = 0;
 uint8_t fadeToBright    = 0;
 
 // Beat state
-unsigned long beatIntervalMs = 750; // 80 BPM default
+unsigned long beatIntervalMs = 1200; // 50 BPM default
 unsigned long lastBeatMs     = 0;
 bool          beatStopping   = false;
 
@@ -338,14 +338,15 @@ void processCommand(char* cmd) {
   if (strncmp(cmd, "POIS ", 5) == 0) {
     unsigned long ms = atol(cmd + 5);
     if (animMode == ANIM_BEAT) {
-      // Graceful stop: finish current beat cycle then cut to black
-      beatStopping = true;
-    } else {
-      fadeFromBright = currentBright;
-      animStart      = millis();
-      animDuration   = ms;
-      animMode       = ANIM_FADE_OUT;
+      // Cut beat immediately and fade to off
+      beatStopping  = false;
+      currentColor  = colorPrimary;
+      currentBright = brightness;
     }
+    fadeFromBright = currentBright;
+    animStart      = millis();
+    animDuration   = ms;
+    animMode       = ANIM_FADE_OUT;
     ledFlash();
     return;
   }

@@ -256,9 +256,9 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     <div>
       <div class="section-label">Tempo</div>
       <div class="slider-row">
-        <div class="slider-val" id="tempo-val">80</div>
+        <div class="slider-val" id="tempo-val">50</div>
         <div class="slider-lbl">1/MIN</div>
-        <input type="range" id="tempo-slider" min="20" max="180" value="80" step="1">
+        <input type="range" id="tempo-slider" min="20" max="180" value="50" step="1">
       </div>
     </div>
 
@@ -337,7 +337,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.2.2';
+var CP_VERSION    = '1.2.3';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -346,21 +346,22 @@ var AMBER_LATENCY_TOTAL   = 200;
 var RED_AGE      = 2000;
 
 var COLORS = [
-  { name:'Lämmin punainen', r:255, g:20,  b:15  },
-  { name:'Kuuma pinkki',    r:255, g:15,  b:130 },
-  { name:'Oranssi',         r:255, g:110, b:15  },
-  { name:'Amber',           r:255, g:180, b:15  },
-  { name:'Kylmä valkoinen', r:200, g:220, b:255 },
-  { name:'Jäänsininen',     r:15,  g:80,  b:255 },
-  { name:'Violetti',        r:130, g:15,  b:255 },
-  { name:'Smaragdi',        r:15,  g:200, b:60  },
+  { name:'Lämmin punainen',     r:255, g:20,  b:15  },
+  { name:'Täyteläinen punainen',r:220, g:25,  b:55  },
+  { name:'Kuuma pinkki',        r:255, g:15,  b:130 },
+  { name:'Oranssi',             r:255, g:110, b:15  },
+  { name:'Amber',               r:255, g:180, b:15  },
+  { name:'Kylmä valkoinen',     r:200, g:220, b:255 },
+  { name:'Jäänsininen',         r:15,  g:80,  b:255 },
+  { name:'Violetti',            r:130, g:15,  b:255 },
+  { name:'Smaragdi',            r:15,  g:200, b:60  },
 ];
 
 // ── State ───────────────────────────────────────────
 var state = {
   speed:          350,
   kirkkaus:       200,
-  tempo:          80,
+  tempo:          50,
   primaryColor:   COLORS[0],
   secondaryColor: COLORS[0],  // same as primary = single-color beat (no separate secondary)
   beatEnabled:    false,
