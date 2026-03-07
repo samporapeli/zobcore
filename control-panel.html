@@ -90,24 +90,33 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
   cursor: pointer; transition: all 0.08s; display: flex; flex-direction: column;
   align-items: center; gap: 5px; user-select: none;
 }
-.cue-btn:hover { background: var(--dim); border-color: var(--accent2); color: #fff; }
-.cue-btn:active, .cue-btn.firing {
-  background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(0.96);
-}
+/* Default: hover = pink-red border, press = red fill */
+.cue-btn:hover           { background: var(--dim); border-color: var(--accent2); color: #fff; }
+.cue-btn:active,
+.cue-btn.firing          { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(0.96); }
 .key-hint { margin-left: 5px; }
-.cue-btn.blackout {
-  width: 100%; background: #130407; border-color: #3d0d18;
-  color: #c01830; font-size: 20px; letter-spacing: 5px; padding: 14px 8px 10px;
-}
-.cue-btn.blackout .blackout-sub {
-  font-family: var(--mono); font-size: 8px; letter-spacing: 1px;
-  color: #6a1020; font-weight: 400; text-transform: none; margin-top: 1px;
-}
-.cue-btn.blackout:hover { background: #200610; border-color: var(--accent); color: #fff; }
+/* Blackout */
+.cue-btn.blackout        { width: 100%; background: #130407; border-color: #3d0d18; color: #c01830; font-size: 20px; letter-spacing: 5px; padding: 14px 8px 10px; }
+.cue-btn.blackout .blackout-sub { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; color: #6a1020; font-weight: 400; text-transform: none; margin-top: 1px; }
+.cue-btn.blackout:hover  { background: #200610; border-color: var(--accent); color: #fff; }
 .cue-btn.blackout:hover .blackout-sub { color: rgba(255,255,255,0.5); }
-.cue-btn.blackout:active, .cue-btn.blackout.firing { background: var(--accent); color: #fff; }
-.cue-btn.valmistele:hover { border-color: var(--amber); color: var(--amber); background: #12100a; }
-.cue-btn.valmistele:active, .cue-btn.valmistele.firing { background: var(--amber); color: #000; border-color: var(--amber); }
+.cue-btn.blackout:active,
+.cue-btn.blackout.firing { background: var(--accent); color: #fff; }
+/* Valmistele */
+.cue-btn.valmistele:hover           { border-color: var(--amber); color: var(--amber); background: #12100a; }
+.cue-btn.valmistele:active,
+.cue-btn.valmistele.firing          { background: var(--amber); color: #000; border-color: var(--amber); }
+/* Active state glow — lights on or beat on */
+.cue-btn.lights-on,
+.cue-btn.syke-on                    { border-color: var(--green); color: var(--green); background: #051208; }
+.cue-btn.lights-on:hover,
+.cue-btn.syke-on:hover              { border-color: var(--green); color: #fff; background: #091f10; }
+/* "Go" buttons (PÄÄLLE, SYKE PÄÄLLE): green hover + always press green.
+   Defined after active-state hover so .cue-go.firing beats .lights-on:hover
+   at equal specificity (0,3,0) by source order. */
+.cue-btn.cue-go:hover               { border-color: var(--green); color: #fff; background: #091f10; }
+.cue-btn.cue-go:active,
+.cue-btn.cue-go.firing              { background: var(--green); border-color: var(--green); color: #000; transform: scale(0.96); }
 /* Speed */
 .speed-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
 .speed-btn {
@@ -210,8 +219,12 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     <div>
       <div class="section-label">Komennot</div>
       <div class="cue-grid" style="margin-bottom:8px">
-        <button class="cue-btn" data-action="PÄÄLLE"><span>PÄÄLLE<span class="key-hint">[9]</span></span></button>
+        <button class="cue-btn cue-go" data-action="PÄÄLLE" id="btn-paalle"><span>PÄÄLLE<span class="key-hint">[9]</span></span></button>
         <button class="cue-btn" data-action="POIS"><span>POIS<span class="key-hint">[0]</span></span></button>
+      </div>
+      <div class="cue-grid" style="margin-bottom:8px">
+        <button class="cue-btn cue-go" data-action="SYKE PÄÄLLE" id="btn-syke-paalle"><span>SYKE PÄÄLLE<span class="key-hint">[B]</span></span></button>
+        <button class="cue-btn" data-action="SYKE POIS"><span>SYKE POIS<span class="key-hint">[N]</span></span></button>
       </div>
       <div class="cue-grid cue-grid-3">
         <button class="cue-btn" data-action="SYKÄHDYS" data-key="s" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[S]</span></span></button>
@@ -259,7 +272,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
           <div class="palette-swatches" id="palette-secondary"></div>
         </div>
       </div>
-      <div class="syke-hint" id="syke-hint">[B] syke päälle / pois &nbsp;·&nbsp; tuplaklikkaa pääväriä = aseta molemmille</div>
+      <div class="syke-hint">tuplaklikkaa pääväriä = aseta molemmille</div>
     </div>
 
     <div>
@@ -323,7 +336,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.1.1';
+var CP_VERSION    = '1.2.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -350,6 +363,7 @@ var state = {
   primaryColor:   COLORS[0],
   secondaryColor: COLORS[0],  // same as primary = single-color beat (no separate secondary)
   beatEnabled:    false,
+  isOn:           false,
   pongs: {
     PROXY:   { time: null, rtt: null },
     ESP:     { time: null, rtt: null },
@@ -446,9 +460,13 @@ function updateHint() {
 }
 
 // ── Commands ────────────────────────────────────────
-function cmdPaalle()     { send('PAEAELLE ' + state.speed); }
-function cmdPois()       { send('POIS ' + state.speed); }
-function cmdBlackout()   { send('BLACKOUT'); }
+function updateOnDisplay() {
+  var btn = document.getElementById('btn-paalle');
+  if (btn) btn.classList.toggle('lights-on', state.isOn);
+}
+function cmdPaalle()   { state.isOn = true;  updateOnDisplay(); send('PAEAELLE ' + state.speed); }
+function cmdPois()     { state.isOn = false; updateOnDisplay(); send('POIS ' + state.speed); }
+function cmdBlackout() { state.isOn = false; updateOnDisplay(); send('BLACKOUT'); }
 function cmdSykahdys()   { send('SYKAEHDYS ' + state.speed * 2); }
 function cmdSykahdys2()  { send('SYKAEHDYS2'); }
 
@@ -551,12 +569,14 @@ setInterval(function() {
 }, 2000);
 
 var ACTION_MAP = {
-  'PÄÄLLE':    cmdPaalle,
-  'POIS':      cmdPois,
-  'SYKÄHDYS':  cmdSykahdys,
-  'SYKÄHDYS2': cmdSykahdys2,
-  'BLACKOUT':  cmdBlackout,
-  'VALMISTELE':cmdValmistele,
+  'PÄÄLLE':      cmdPaalle,
+  'POIS':        cmdPois,
+  'SYKE PÄÄLLE': enableBeat,
+  'SYKE POIS':   disableBeat,
+  'SYKÄHDYS':    cmdSykahdys,
+  'SYKÄHDYS2':   cmdSykahdys2,
+  'BLACKOUT':    cmdBlackout,
+  'VALMISTELE':  cmdValmistele,
 };
 
 // ── Cue buttons ─────────────────────────────────────
@@ -580,9 +600,11 @@ document.querySelectorAll('.cue-btn[data-key]').forEach(function(btn) {
 
 var kbdIndicator = document.getElementById('kbd-indicator');
 
-// 9 = PÄÄLLE, 0 = POIS
+// 9 = PÄÄLLE, 0 = POIS, b/n = SYKE
 KEY_MAP['9'] = document.querySelector('[data-action="PÄÄLLE"]');
 KEY_MAP['0'] = document.querySelector('[data-action="POIS"]');
+KEY_MAP['b'] = document.querySelector('[data-action="SYKE PÄÄLLE"]');
+KEY_MAP['n'] = document.querySelector('[data-action="SYKE POIS"]');
 
 document.addEventListener('keyup', function() {
   kbdIndicator.classList.remove('active');
@@ -622,13 +644,6 @@ document.addEventListener('keydown', function(e) {
     kirkkausSlider.value = state.kirkkaus;
     updateSliderFill(kirkkausSlider);
     send('KIRKKAUS ' + state.kirkkaus);
-    return;
-  }
-
-  // B = beat toggle
-  if (e.key === 'b') {
-    e.preventDefault();
-    if (state.beatEnabled) disableBeat(); else enableBeat();
     return;
   }
 
@@ -752,13 +767,8 @@ buildPalette('palette-secondary',
 
 // Beat enable/disable
 function updateSykeDisplay() {
-  var el = document.getElementById('syke-hint');
-  if (!el) return;
-  if (state.beatEnabled) {
-    el.innerHTML = '<span style="color:var(--green)">&#9679; SYKE PÄÄLLÄ</span> <span style="opacity:0.5">[B] pois &nbsp;&middot;&nbsp; tuplaklikkaa pääväriä = aseta molemmille</span>';
-  } else {
-    el.innerHTML = '[B] syke päälle / pois &nbsp;&middot;&nbsp; tuplaklikkaa pääväriä = aseta molemmille';
-  }
+  var btn = document.getElementById('btn-syke-paalle');
+  if (btn) btn.classList.toggle('syke-on', state.beatEnabled);
 }
 function enableBeat() {
   state.beatEnabled = true;
@@ -917,6 +927,7 @@ setInterval(updateClock, 1000);
 // ── Boot ─────────────────────────────────────────────
 updateValmisteleDisplay();
 updateSykeDisplay();
+updateOnDisplay();
 wsConnect();
 </script>
 </body>
