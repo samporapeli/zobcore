@@ -152,10 +152,13 @@ input[type=range]::-moz-range-progress {
   background: var(--accent2); height: 44px; border-radius: 4px 0 0 4px;
 }
 input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 18px; height: 44px;
-  background: var(--accent2); border-radius: 3px; cursor: pointer;
+  -webkit-appearance: none; width: 3px; height: 44px;
+  background: transparent; border-radius: 0; cursor: ew-resize;
 }
-input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
+input[type=range]::-moz-range-thumb {
+  width: 3px; height: 44px;
+  background: transparent; border: none; border-radius: 0; cursor: ew-resize;
+}
 /* Color palettes stacked rows */
 .palettes-section { display: flex; flex-direction: column; gap: 9px; }
 .palette-row { display: flex; align-items: center; gap: 8px; }
@@ -360,7 +363,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.5.4';
+var CP_VERSION    = '1.5.5';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
