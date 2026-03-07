@@ -95,6 +95,7 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 .cue-btn:active,
 .cue-btn.firing          { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(0.96); }
 .key-hint { margin-left: 5px; }
+.cue-sub { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; color: var(--muted); font-weight: 400; text-transform: none; }
 /* Blackout */
 .cue-btn.blackout        { width: 100%; background: #130407; border-color: #3d0d18; color: #c01830; font-size: 20px; letter-spacing: 5px; padding: 14px 8px 10px; }
 .cue-btn.blackout .blackout-sub { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; color: #6a1020; font-weight: 400; text-transform: none; margin-top: 1px; }
@@ -227,8 +228,8 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
         <button class="cue-btn" data-action="SYKE POIS"><span>SYKE POIS<span class="key-hint">[N]</span></span></button>
       </div>
       <div class="cue-grid cue-grid-3">
-        <button class="cue-btn" data-action="SYKÄHDYS" data-key="s" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[S]</span></span></button>
-        <button class="cue-btn" data-action="SYKÄHDYS2" data-key="d" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[D]</span></span></button>
+        <button class="cue-btn" data-action="SYKÄHDYS" data-key="s" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS<span class="key-hint">[S]</span></span><span class="cue-sub">nopeus × 2</span></button>
+        <button class="cue-btn" data-action="SYKÄHDYS2" data-key="d" style="font-size:14px;padding:16px 4px 12px"><span>SYKÄHDYS2<span class="key-hint">[D]</span></span><span class="cue-sub">tempo</span></button>
         <button class="cue-btn valmistele" data-action="VALMISTELE" data-key="v" style="font-size:14px;padding:16px 4px 12px"><span>VALMISTELE<span class="key-hint">[V]</span></span></button>
       </div>
     </div>
@@ -336,7 +337,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.2.0';
+var CP_VERSION    = '1.2.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
