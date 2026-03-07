@@ -59,6 +59,20 @@ wss.on('connection', ws => {
       return;
     }
 
+    // RECONNECT_ESP — drop current TCP socket and reconnect immediately
+    if (cmd === 'RECONNECT_ESP') {
+      log('TCP', 'Reconnect requested by browser');
+      tcpDelay = 1000;
+      if (tcpConnected) {
+        tcpReconnectImmediate = true;
+        tcpSocket.destroy(); // close event fires → reconnects in 100ms
+      } else {
+        clearTimeout(tcpTimer);
+        tcpTimer = setTimeout(tcpConnect, 100);
+      }
+      return;
+    }
+
     tcpSend(cmd);
   });
 
@@ -76,11 +90,12 @@ function broadcast(msg) {
 }
 
 // ── TCP CLIENT — connects to ESP ──────────────────────
-let tcpSocket    = null;
-let tcpConnected = false;
-let tcpTimer     = null;
-let tcpDelay     = 1000;
-let tcpBuf       = '';
+let tcpSocket             = null;
+let tcpConnected          = false;
+let tcpTimer              = null;
+let tcpDelay              = 1000;
+let tcpBuf                = '';
+let tcpReconnectImmediate = false;
 
 function tcpConnect() {
   clearTimeout(tcpTimer);
@@ -111,8 +126,10 @@ function tcpConnect() {
   tcpSocket.on('close', () => {
     clearTimeout(connectTimer);
     tcpConnected = false;
-    log('TCP', 'Disconnected — retrying in '+(tcpDelay/1000)+'s');
-    tcpTimer = setTimeout(tcpConnect, tcpDelay);
+    const delay = tcpReconnectImmediate ? 100 : tcpDelay;
+    tcpReconnectImmediate = false;
+    log('TCP', 'Disconnected — retrying in '+(delay/1000)+'s');
+    tcpTimer = setTimeout(tcpConnect, delay);
     tcpDelay = Math.min(tcpDelay * 2, 5000);
   });
 
