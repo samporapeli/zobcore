@@ -138,11 +138,12 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; 
 .slider-lbl { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; min-width: 28px; }
 input[type=range] {
   flex: 1; -webkit-appearance: none; appearance: none;
-  height: 3px; background: var(--dim); border-radius: 2px; outline: none;
+  height: 28px; background: var(--dim); border-radius: 4px; outline: none;
+  cursor: pointer;
 }
 input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 16px; height: 16px;
-  background: var(--accent2); border-radius: 50%; cursor: pointer;
+  -webkit-appearance: none; width: 18px; height: 44px;
+  background: var(--accent2); border-radius: 3px; cursor: pointer;
 }
 input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 /* Color palettes stacked rows */
@@ -256,7 +257,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     </div>
 
     <div>
-      <div class="section-label">Kirkkaus <span class="section-hint">[← →]</span></div>
+      <div class="section-label">Kirkkaus <span class="section-hint">[↑ ↓]</span></div>
       <div class="slider-row">
         <div class="slider-val" id="kirkkaus-val">200</div>
         <div class="slider-lbl"></div>
@@ -265,7 +266,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
     </div>
 
     <div>
-      <div class="section-label">Tempo <span class="section-hint">[, .]</span></div>
+      <div class="section-label">Tempo <span class="section-hint">[← →]</span></div>
       <div class="slider-row">
         <div class="slider-val" id="tempo-val">50</div>
         <div class="slider-lbl">1/MIN</div>
@@ -349,7 +350,7 @@ input[type=range]::-webkit-slider-thumb:hover { background: #fff; }
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.5.0';
+var CP_VERSION    = '1.5.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -641,10 +642,10 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
-  // , / . = TEMPO −5/+5
-  if (e.key === ',' || e.key === '.') {
+  // ArrowLeft/ArrowRight = TEMPO −5/+5
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
-    state.tempo = Math.min(180, Math.max(20, state.tempo + (e.key === '.' ? 5 : -5)));
+    state.tempo = Math.min(180, Math.max(20, state.tempo + (e.key === 'ArrowRight' ? 5 : -5)));
     document.getElementById('tempo-val').textContent = state.tempo;
     tempoSlider.value = state.tempo;
     updateSliderFill(tempoSlider);
@@ -652,10 +653,10 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
-  // ArrowLeft/ArrowRight = KIRKKAUS ±1
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+  // ArrowUp/ArrowDown = KIRKKAUS ±1
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
-    state.kirkkaus = Math.min(255, Math.max(0, state.kirkkaus + (e.key === 'ArrowRight' ? 1 : -1)));
+    state.kirkkaus = Math.min(255, Math.max(0, state.kirkkaus + (e.key === 'ArrowUp' ? 1 : -1)));
     document.getElementById('kirkkaus-val').textContent = state.kirkkaus;
     kirkkausSlider.value = state.kirkkaus;
     updateSliderFill(kirkkausSlider);
