@@ -66,6 +66,10 @@ tr:nth-child(even) td { background: var(--surface); }
 .warn { background: #1a1008; border-left: 3px solid var(--accent); padding: 10px 14px; margin: 12px 0 20px 0; font-size: 14px; }
 .note { background: #0a0e1a; border-left: 3px solid var(--accent2); padding: 10px 14px; margin: 12px 0 20px 0; font-size: 14px; }
 .wiring-table td:first-child { font-family: var(--mono); font-size: 13px; font-weight: bold; }
+.swatch-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 20px 0; }
+.swatch { width: 48px; height: 48px; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; }
+.swatch-row { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.swatch-sm { width: 20px; height: 20px; border-radius: 3px; border: 1px solid var(--border); flex-shrink: 0; display: inline-block; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -100,6 +104,10 @@ Kaikki kerrokset käyttävät samaa tekstipohjaista komentoprotokollaa.</p>
 <span class="node">RGB LEDit</span>         <span class="arrow">  (max 3 kpl)</span>
 </div>
 
+<p>Järjestelmä on <strong>fire-and-forget</strong> — ohjauspaneeli lähettää komentoja eikä lue
+tilaa takaisin Arduinolta. LED-tila ei näy ohjausnäkymässä; ainoastaan yhteysketjun
+terveys on monitoroitu.</p>
+
 <h2>Verkko ja yhteydet</h2>
 
 <h3>WiFi</h3>
@@ -121,6 +129,50 @@ npm install
 npm start
 <span class="comment"># Selain avautuu automaattisesti: http://localhost:3000</span></pre>
 
+<h2>Ohjausnäkymä</h2>
+
+<p>Ohjausnäkymä on selaimessa avautuva yksisivuinen sovellus. Kaikki toiminnot
+ovat käytettävissä sekä hiirellä että näppäimistöltä. Näppäinpikanäppäimet
+toimivat kun selainikkuna on aktiivinen — <strong>Shift</strong>-näppäin väläyttää
+fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
+
+<h3>Cue-painikkeet ja pikanäppäimet</h3>
+<table>
+  <tr><th>Painike</th><th>Näppäin</th><th>Toiminto</th></tr>
+  <tr><td>PÄÄLLE</td><td><code>9</code></td><td>Häivytys sisään — staattinen tai syke riippuen SYKE-tilasta</td></tr>
+  <tr><td>POIS</td><td><code>0</code></td><td>Häivytys ulos</td></tr>
+  <tr><td>SYKE PÄÄLLE</td><td><code>B</code></td><td>Aktivoi syketilan. Jos sydän on päällä, alkaa heti.</td></tr>
+  <tr><td>SYKE POIS</td><td><code>N</code></td><td>Poistaa syketilan pehmeästi (loppuu kuluvan syklin jälkeen)</td></tr>
+  <tr><td>SYKÄHDYS</td><td><code>Z</code></td><td>Yksittäinen sykähdys, kesto = nopeus × 2. Jos OFF: välähtää väriin. Jos ON: välähtää mustaan.</td></tr>
+  <tr><td>SYKÄHDYS2</td><td><code>X</code></td><td>Yksittäinen lub-dub-sykähdys, kesto = tempo. Käynnistyy alusta jos jo käynnissä.</td></tr>
+  <tr><td>SYDÄRI</td><td><code>C</code> (pidä)</td><td>Sydänkohtausefekti — nopea satunnainen värivärinä niin kauan kuin painetaan</td></tr>
+  <tr><td>BLACKOUT</td><td><code>Backspace</code></td><td>Välitön sammutus, ohittaa kaiken</td></tr>
+  <tr><td>VALMISTELE</td><td><code>Space</code></td><td>Synkronoi modifier-tila Arduinolle + pingaa kaikki solmut</td></tr>
+</table>
+
+<h3>Modifier-pikanäppäimet</h3>
+<table>
+  <tr><th>Näppäin</th><th>Toiminto</th></tr>
+  <tr><td><code>1</code> / <code>2</code> / <code>3</code> / <code>4</code></td><td>Nopeus: VÄLITÖN (0ms) / NOPEA (200ms) / KESKI (600ms) / HIDAS (1500ms)</td></tr>
+  <tr><td><code>←</code> / <code>→</code></td><td>Tempo −5 / +5 BPM</td></tr>
+  <tr><td><code>↑</code> / <code>↓</code></td><td>Kirkkaus +1 / −1</td></tr>
+  <tr><td><code>Q–I</code></td><td>Päävärit (9 swatchia)</td></tr>
+  <tr><td><code>A–L</code></td><td>Toinen väri (9 swatchia)</td></tr>
+</table>
+
+<h3>Väripaletti</h3>
+<table>
+  <tr><th>Nimi</th><th>R</th><th>G</th><th>B</th><th>Esikatselu</th></tr>
+  <tr><td>Lämmin punainen</td><td>255</td><td>20</td><td>0</td><td><span class="swatch-sm" style="background:rgb(255,20,0)"></span></td></tr>
+  <tr><td>Tumma karmiini</td><td>180</td><td>0</td><td>0</td><td><span class="swatch-sm" style="background:rgb(180,0,0)"></span></td></tr>
+  <tr><td>Kuuma pinkki</td><td>255</td><td>0</td><td>80</td><td><span class="swatch-sm" style="background:rgb(255,0,80)"></span></td></tr>
+  <tr><td>Amber</td><td>255</td><td>100</td><td>0</td><td><span class="swatch-sm" style="background:rgb(255,100,0)"></span></td></tr>
+  <tr><td>Kylmä valkoinen</td><td>200</td><td>220</td><td>255</td><td><span class="swatch-sm" style="background:rgb(200,220,255)"></span></td></tr>
+  <tr><td>Jäänsininen</td><td>0</td><td>80</td><td>255</td><td><span class="swatch-sm" style="background:rgb(0,80,255)"></span></td></tr>
+  <tr><td>Violetti</td><td>140</td><td>0</td><td>255</td><td><span class="swatch-sm" style="background:rgb(140,0,255)"></span></td></tr>
+  <tr><td>Smaragdi</td><td>0</td><td>200</td><td>60</td><td><span class="swatch-sm" style="background:rgb(0,200,60)"></span></td></tr>
+</table>
+
 <h2>Komentoprotokolla</h2>
 
 <p>Kaikki viestit ovat <strong>ASCII-tekstiä, rivinvaihtoon (\n) päättyviä</strong>. Jokainen kerros välittää komennot eteenpäin sellaisenaan, ellei komento ole osoitettu juuri sille kerrokselle.</p>
@@ -128,15 +180,20 @@ npm start
 <h3>LED-komennot</h3>
 <table>
   <tr><th>Komento</th><th>Kuvaus</th></tr>
-  <tr><td><code>PAEAELLE &lt;ms&gt;</code></td><td>Häivytys sisään, kesto millisekunneissa</td></tr>
+  <tr><td><code>PAEAELLE &lt;ms&gt;</code></td><td>Häivytys sisään, kesto millisekunneissa. Staattinen tai syke riippuen SYKE-tilasta.</td></tr>
   <tr><td><code>POIS &lt;ms&gt;</code></td><td>Häivytys ulos, kesto millisekunneissa</td></tr>
   <tr><td><code>BLACKOUT</code></td><td>Välitön sammutus, ohittaa häivytysasetuksen</td></tr>
   <tr><td><code>VAERI &lt;r&gt;,&lt;g&gt;,&lt;b&gt; &lt;ms&gt;</code></td><td>Aseta pääväri. Jos sydän on päällä, häivyttää väriin.</td></tr>
-  <tr><td><code>VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;</code></td><td>Aseta toisioväri, aktivoi syketila. Jos sama kuin pääväri, yksivärinen syke.</td></tr>
-  <tr><td><code>VAERI2 POIS</code></td><td>Poista toisioväri, palaa staattiseen tilaan.</td></tr>
-  <tr><td><code>KIRKKAUS &lt;0-255&gt;</code></td><td>Aseta kirkkaus (gamma-korjattu)</td></tr>
+  <tr><td><code>VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;</code></td><td>Aseta toisioväri. Jos sama kuin pääväri, yksivärinen syke.</td></tr>
+  <tr><td><code>VAERI2 POIS</code></td><td>Poista toisioväri.</td></tr>
+  <tr><td><code>KIRKKAUS &lt;0–255&gt;</code></td><td>Aseta kirkkaus (gamma-korjattu)</td></tr>
+  <tr><td><code>TEMPO &lt;bpm&gt;</code></td><td>Aseta syketaajuus lyöntiä per minuutti (20–180)</td></tr>
+  <tr><td><code>SYKE PAEAELLE</code></td><td>Aktivoi syketila. Jos sydän on päällä, alkaa heti; jos pois, aktivoituu kun sydän sytytetään.</td></tr>
+  <tr><td><code>SYKE POIS</code></td><td>Poistaa syketilan käytöstä pehmeästi — loppuu kuluvan syklin jälkeen.</td></tr>
   <tr><td><code>SYKAEHDYS &lt;ms&gt;</code></td><td>Yksittäinen sykähdys. Jos OFF: välähtää väriin ja takaisin. Jos ON: välähtää mustaan ja takaisin.</td></tr>
-  <tr><td><code>TEMPO &lt;bpm&gt;</code></td><td>Aseta syketaajuus lyöntiä per minuutti</td></tr>
+  <tr><td><code>SYKAEHDYS2</code></td><td>Yksittäinen lub-dub-sykähdys, tempo-ajoitettu. Käynnistyy alusta jos jo käynnissä.</td></tr>
+  <tr><td><code>SYDAERI PAEAELLE</code></td><td>Käynnistää sydänkohtausefektin — nopea satunnainen värivärinä, jatkuu kunnes pysäytetään.</td></tr>
+  <tr><td><code>SYDAERI POIS</code></td><td>Pysäyttää sydänkohtausefektin.</td></tr>
 </table>
 
 <h3>PING/PONG — yhteyden testaus</h3>
@@ -159,6 +216,54 @@ arduino_rtt = PONG ARDUINO saapumisaika − lähetysaika
 Server-hyppy  = proxy_rtt
 ESP-hyppy     = esp_rtt − proxy_rtt
 Arduino-hyppy = arduino_rtt − esp_rtt</pre>
+
+<h2>Yhteystilan indikaattorit</h2>
+
+<p>Ohjausnäkymä näyttää jokaisen solmun tilan symbolina — ei pelkkänä värinä, jotta tila
+on luettavissa huonossa valaistuksessa, puhelimen valokuvasta ja kaikilla näytöillä.</p>
+
+<h3>Solmun tila</h3>
+<table>
+  <tr><th>Symboli</th><th>Merkitys</th></tr>
+  <tr><td>✅</td><td>Vastaa, viive normaali</td></tr>
+  <tr><td>⚠️</td><td>Vastaa, mutta viive on koholla tai äskettäinen pong jäi saamatta</td></tr>
+  <tr><td>❌</td><td>Ei vastaa</td></tr>
+  <tr><td>⬜</td><td>Tuntematon — yläsolmu ei vastaa, joten alitila ei ole selvitettävissä</td></tr>
+</table>
+
+<h3>Kaskaadisääntö</h3>
+<p>Solmu näytetään ❌ vain jos sen yläsolmu on ✅ — koska jos yläsolmu on poikki,
+alitason hiljaisuus on odotettua eikä erillinen vika. Tämä paikantaa todellisen
+vikapisteen eikä näytä kaikkea rikkinäisenä.</p>
+
+<pre>SERVER  — arvioidaan aina itsenäisesti
+ESP     — ⬜ jos SERVER ei ole ✅
+ARDUINO — ⬜ jos ESP ei ole ✅</pre>
+
+<h3>Kynnysarvot</h3>
+<table>
+  <tr><th>Tila</th><th>Ehto</th></tr>
+  <tr><td>✅</td><td>Viimeisin pong &lt; 5 s sitten, viive normaali</td></tr>
+  <tr><td>⚠️</td><td>Viimeisin pong 5–15 s sitten, TAI viive koholla (&gt;100 ms server-hypylle tai &gt;200 ms yhteensä Arduinolle)</td></tr>
+  <tr><td>❌</td><td>Viimeisin pong &gt; 15 s sitten, TAI ei ole vastannut 15 s odotusajan jälkeen</td></tr>
+  <tr><td>⬜</td><td>Yläsolmu ei ole ✅</td></tr>
+</table>
+
+<p>Käynnistyksessä solmut aloittavat tilasta ⬜. Jos yläsolmu on ✅ mutta alitaso ei vastaa
+15 sekuntiin, tila vaihtuu ❌:ksi.</p>
+
+<h3>Tilapalkki</h3>
+<p>Ohjausnäkymän yläpalkki kertoo yhdellä silmäyksellä koko ketjun tilan.</p>
+
+<table>
+  <tr><th>Palkki</th><th>Merkitys</th></tr>
+  <tr><td>🟢 YHTEYS OK</td><td>Kaikki kolme solmua ✅, viive normaali</td></tr>
+  <tr><td>🟡 HEIKKO YHTEYS</td><td>Kaikki vastaavat mutta viive on koholla, tai yksi pong jäi saamatta</td></tr>
+  <tr><td>🔴 EI YHTEYTTÄ</td><td>Arduino ei vastaa — sydän ei ole ohjattavissa</td></tr>
+</table>
+
+<p>Palkki heijastaa syvimmän terveen solmun tilaa: jos ESP on ❌, palkki on punainen
+riippumatta siitä mitä Arduino teki aiemmin, koska sydämeen ei enää saada yhteyttä.</p>
 
 <h2>Sydämen syke-animaatio</h2>
 
@@ -187,18 +292,9 @@ VAERI &lt;r&gt;,&lt;g&gt;,&lt;b&gt; 0
 VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;  <span class="comment"># tai VAERI2 POIS</span>
 PING ARDUINO &lt;ts2&gt;       <span class="comment"># ping jälkeen — toimii implisiittisenä kuittauksena</span></pre>
 
-<p>Ohjausnäkymä näyttää valmistelun jälkeen:</p>
-<ul>
-  <li>Keskimääräinen RTT (kahden pingin keskiarvo)</li>
-  <li>Valmistelun kokonaiskesto</li>
-  <li>Viimeksi valmisteltu X sitten</li>
-  <li>Vastaamattomien pingien määrä valmistelun jälkeen</li>
-  <li>Jos Arduino on ollut tavoittamattomissa valmistelun jälkeen, näytetään varoitus</li>
-</ul>
-
 <div class="note">
-  <strong>Milloin valmistella:</strong> Heti kun Arduino näkyy ✅ ohjausnäkymässä — 
-  eli heti käynnistyksen jälkeen. VALMISTELE voidaan ajaa turvallisesti milloin tahansa 
+  <strong>Milloin valmistella:</strong> Heti kun Arduino näkyy ✅ ohjausnäkymässä —
+  eli heti käynnistyksen jälkeen. VALMISTELE voidaan ajaa turvallisesti milloin tahansa
   kun sydän ei ole päällä (POIS-tilassa). Se ei sytytä LEDejä.
   Aja uudelleen aina jos olet muuttanut väriä, kirkkautta tai tempoa ennen kohtausta.
 </div>
@@ -324,7 +420,6 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 ├── package.json
 ├── control-panel.html        <span class="comment"># Ohjausnäkymä</span>
 ├── docs/
-│   ├── zobcore-plan.md
 │   └── tekninen-kuvaus.html  <span class="comment"># Tämä tiedosto</span>
 ├── zobcore-arduino/
 │   └── zobcore-arduino.ino   <span class="comment"># Arduino-sketch</span>
@@ -382,7 +477,8 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 <h2>Versiotiedot</h2>
 <table>
   <tr><th>Komponentti</th><th>Versio / malli</th></tr>
-  <tr><td>Zobcore</td><td>1.0</td></tr>
+  <tr><td>server.js</td><td>1.1.2</td></tr>
+  <tr><td>control-panel.html</td><td>1.8.0</td></tr>
   <tr><td>Node.js</td><td>18+ suositeltu</td></tr>
   <tr><td>ws (npm)</td><td>^8.19.0</td></tr>
   <tr><td>Arduino IDE</td><td>2.x</td></tr>
