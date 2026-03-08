@@ -140,7 +140,7 @@ body.shift-held .preset-key { opacity: 1; }
 .cue-btn.cue-go:active,
 .cue-btn.cue-go.firing              { background: var(--green); border-color: var(--green); color: #000; transform: scale(0.96); }
 /* Speed */
-.speed-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+.speed-row { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; }
 .speed-btn {
   background: var(--surface); border: 1px solid var(--border); color: var(--text);
   font-family: var(--mono); font-size: 13px; letter-spacing: 1px;
@@ -288,6 +288,7 @@ input[type=range]::-moz-range-thumb {
         <div class="speed-btn" data-speed="120">NOPEA [2]<br><span style="font-size:8px;opacity:0.4">120ms</span></div>
         <div class="speed-btn active" data-speed="350">KESKI [3]<br><span style="font-size:8px;opacity:0.4">350ms</span></div>
         <div class="speed-btn" data-speed="900">HIDAS [4]<br><span style="font-size:8px;opacity:0.4">900ms</span></div>
+        <div class="speed-btn" data-speed="3000">TOSI HIDAS [5]<br><span style="font-size:8px;opacity:0.4">3000ms</span></div>
       </div>
     </div>
 
@@ -398,7 +399,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.9.0';
+var CP_VERSION    = '1.9.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -826,8 +827,8 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
-  // 1–4 = NOPEUS
-  var speedKeys = {'1':0,'2':1,'3':2,'4':3};
+  // 1–5 = NOPEUS
+  var speedKeys = {'1':0,'2':1,'3':2,'4':3,'5':4};
   if (speedKeys[e.key] !== undefined) {
     e.preventDefault();
     if (speedBtns[speedKeys[e.key]]) speedBtns[speedKeys[e.key]].click();
