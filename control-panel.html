@@ -399,7 +399,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.10.0';
+var CP_VERSION    = '1.11.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -459,48 +459,56 @@ var CUES = [
     beat: false,
     on: true,
   }, {
-    label: 'Zob tunteita 1',
-    color: 'Kuuma pinkki',
-    color2: 'Täyteläinen punainen',
-    brightness: 160,
-    vaihtelu: 50,
-    tempo: 10,
-    speed: 350,
-    beat: false,
-    on: false,
-    sykaehdys2: true,
+    label: 'Zob tunteita',
+    steps: [
+      {
+        color: 'Kuuma pinkki',
+        color2: 'Täyteläinen punainen',
+        brightness: 160,
+        vaihtelu: 50,
+        tempo: 10,
+        speed: 350,
+        beat: false,
+        on: false,
+        sykaehdys2: true,
+      }, {
+        delay: 2000,
+        color: 'Jäänsininen',
+        color2: 'Violetti',
+        brightness: 120,
+        vaihtelu: 50,
+        tempo: 10,
+        speed: 4500,
+        beat: false,
+        on: true,
+      },
+    ],
   }, {
-    label: 'Zob tunteita 2',
-    color: 'Jäänsininen',
-    color2: 'Violetti',
-    brightness: 120,
-    vaihtelu: 50,
-    tempo: 10,
-    speed: 4500,
-    beat: false,
-    on: true,
-  }, {
-    label: 'Sydän pois zobista 1',
-    color: 'Kylmä valkoinen',
-    color2: 'Lämmin punainen',
-    brightness: 255,
-    vaihtelu: 50,
-    tempo: 150,
-    speed: 120,
-    beat: false,
-    on: true,
-    sykaehdys2: true,
-  }, {
-    label: 'Sydän pois zobista 2',
-    color: 'Lämmin punainen',
-    color2: 'Violetti',
-    brightness: 255,
-    vaihtelu: 50,
-    tempo: 10,
-    speed: 1500,
-    beat: false,
-    on: false,
-    sykaehdys: true,
+    label: 'Sydän pois zobista',
+    steps: [
+      {
+        color: 'Lämmin punainen',
+        color2: 'Kylmä valkoinen',
+        brightness: 255,
+        vaihtelu: 50,
+        tempo: 150,
+        speed: 120,
+        beat: false,
+        on: true,
+        sykaehdys2: true,
+      }, {
+        delay: 500,
+        color: 'Lämmin punainen',
+        color2: 'Violetti',
+        brightness: 255,
+        vaihtelu: 50,
+        tempo: 10,
+        speed: 1500,
+        beat: false,
+        on: false,
+        sykaehdys: true,
+      },
+    ],
   }, {
     label: 'Tehtaaseen',
     color: 'Lämmin punainen',
@@ -774,14 +782,19 @@ function resolveCueColor(c) {
   return c; // already {r,g,b}
 }
 
-function fireCue(cue) {
+/**
+ * Execute a **single** (non‑compound) cue.
+ * Called repeatedly for each step of a compound cue.
+ */
+function execSingleCue(cue) {
   if (cue.speed !== null && cue.speed !== undefined) {
     state.speed = cue.speed;
-    speedBtns.forEach(function(b) {
+    speedBtns.forEach(b => {
       b.classList.toggle('active', parseInt(b.dataset.speed) === cue.speed);
     });
   }
-  var spd = (cue.speed !== null && cue.speed !== undefined) ? cue.speed : state.speed;
+  const spd = (cue.speed !== null && cue.speed !== undefined) ? cue.speed : state.speed;
+
   if (cue.brightness !== null && cue.brightness !== undefined) {
     state.kirkkaus = cue.brightness;
     kirkkausSlider.value = cue.brightness;
@@ -789,6 +802,7 @@ function fireCue(cue) {
     updateSliderFill(kirkkausSlider);
     send('KIRKKAUS ' + cue.brightness);
   }
+
   if (cue.tempo !== null && cue.tempo !== undefined) {
     state.tempo = cue.tempo;
     tempoSlider.value = cue.tempo;
@@ -796,18 +810,21 @@ function fireCue(cue) {
     updateSliderFill(tempoSlider);
     send('TEMPO ' + cue.tempo);
   }
-  var c = resolveCueColor(cue.color);
+
+  const c = resolveCueColor(cue.color);
   if (c) {
     state.primaryColor = c;
     send('VAERI ' + c.r + ',' + c.g + ',' + c.b + ' ' + spd);
     refreshPalettes();
   }
-  var c2 = resolveCueColor(cue.color2);
+
+  const c2 = resolveCueColor(cue.color2);
   if (c2) {
     state.secondaryColor = c2;
     send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b);
     refreshPalettes();
   }
+
   if (cue.vaihtelu !== null && cue.vaihtelu !== undefined) {
     state.swayIntensity = cue.vaihtelu;
     vaihteluSlider.value = cue.vaihtelu;
@@ -815,17 +832,69 @@ function fireCue(cue) {
     updateSliderFill(vaihteluSlider);
     send('VAIHTELU ' + cue.vaihtelu);
   }
+
   if (cue.beat !== null && cue.beat !== undefined) {
     if (cue.beat) enableBeat(); else disableBeat();
   }
+
   if (cue.on !== null && cue.on !== undefined) {
     if (cue.on) cmdPaalle(); else cmdPois();
   }
+
   if (cue.sykaehdys !== null && cue.sykaehdys !== undefined) {
-    if (cue.sykaehdys) cmdSykahdys()
+    if (cue.sykaehdys) cmdSykahdys();
   }
+
   if (cue.sykaehdys2 !== null && cue.sykaehdys2 !== undefined) {
-    if (cue.sykaehdys2) cmdSykahdys2()
+    if (cue.sykaehdys2) cmdSykahdys2();
+  }
+}
+
+/**
+ * Fires **any** cue – plain or compound.
+ * Returns a Promise that resolves when the entire cue (including all its steps)
+ * has finished executing.
+ */
+function fireCue(cue) {
+  // -------------------------------------------------
+  // 1️⃣  Compound cue (has a `steps` array)?
+  // -------------------------------------------------
+  if (Array.isArray(cue.steps)) {
+    // Process steps sequentially, respecting each step's own delay.
+    return cue.steps.reduce((prevPromise, step) => {
+      // `prevPromise` ensures we wait for the previous step to finish.
+      return prevPromise.then(() => {
+        const delayMs = step.delay ?? 0;
+        return new Promise(res => {
+          setTimeout(() => {
+            execSingleCue(step);
+            res();                     // step done
+          }, delayMs);
+        });
+      });
+    }, Promise.resolve());           // start with a resolved promise
+  }
+
+  // -------------------------------------------------
+  // 2️⃣  Plain cue (no `steps` key) – treat like before.
+  // -------------------------------------------------
+  const delayMs = cue.delay ?? 0;    // allow a top‑level delay if you want
+  return new Promise(resolve => {
+    setTimeout(() => {
+      execSingleCue(cue);
+      resolve();
+    }, delayMs);
+  });
+}
+
+/**
+ * Convenience helper to play the whole `CUES` array in order.
+ * It works for both plain and compound cues because `fireCue`
+ * already knows how to handle each case.
+ */
+async function playCues(cueArray) {
+  for (const cue of cueArray) {
+    await fireCue(cue);
   }
 }
 
