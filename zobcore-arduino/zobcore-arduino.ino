@@ -20,6 +20,39 @@ const int PIN_LED = 13; // onboard LED
 
 #define ESP_SERIAL Serial1
 
+const uint8_t PIN_VBAT   = A0;   // analog pin for the battery divider
+const uint8_t PIN_ESP    = A1;   // analog pin for the ESP supply
+
+// Divider ratio: Vout = Vin * (Rbottom / (Rtop + Rbottom))
+//  Rtop = 100 kΩ, Rbottom = 56 kΩ  →  factor = 56/(100+56) ≈ 0.359
+constexpr float DIVIDER_FACTOR = 56.0f / (100.0f + 56.0f);
+
+// ADC reference: Arduino Micro runs at 5 V, 10‑bit ADC (0‑1023)
+constexpr float ADC_REF_V = 5.0f;
+constexpr float ADC_MAX   = 1023.0f;
+
+// Helper: convert raw ADC to voltage (direct)
+inline float adcToVolt(uint16_t raw) {
+  return (raw / ADC_MAX) * ADC_REF_V;
+}
+
+// Helper: convert raw ADC from the divider to the *source* voltage
+inline float adcDividedToVin(uint16_t raw) {
+  float v_out = adcToVolt(raw);                 // voltage at the divider node
+  return v_out / DIVIDER_FACTOR;                // back‑calculate the original Vin
+}
+
+// Helper: format a float with two decimal places (no sprintf on AVR)
+String fmtVolt(float v) {
+  // Clamp to a sensible range for display
+  if (v < 0) v = 0;
+  if (v > 99.99) v = 99.99;
+  // Two‑decimal formatting
+  int whole = (int)v;
+  int frac  = (int)((v - whole) * 100 + 0.5);   // round
+  return String(whole) + "." + (frac < 10 ? "0" : "") + String(frac);
+}
+
 // ── GAMMA TABLE ──────────────────────────────────────
 // Maps linear 0-255 to perceptually linear brightness output
 static const uint8_t PROGMEM gamma8[] = {
@@ -400,6 +433,24 @@ void tickAnimation() {
   if (!overlayActive) tickMaster(now);
 }
 
+// -------------------------------------------------------------------
+//  Send voltage readings after a PONG reply
+void sendVoltageReadings() {
+  // --- A0 (battery divider) ---
+  uint16_t rawBat = analogRead(PIN_VBAT);
+  float vinBat    = adcDividedToVin(rawBat);   // source voltage
+  String batMsg   = "JAENNITE BAT " + fmtVolt(vinBat);
+  ESP_SERIAL.println(batMsg);                 // send to ESP side
+
+  // --- A1 (direct ESP voltage) ---
+  uint16_t rawEsp = analogRead(PIN_ESP);
+  float vinEsp    = adcToVolt(rawEsp);         // already the input voltage
+  // Clip to the 3.4 V limit you mentioned (optional safety guard)
+  if (vinEsp > 3.4f) vinEsp = 3.4f;
+  String espMsg   = "JAENNITE ESP " + fmtVolt(vinEsp);
+  ESP_SERIAL.println(espMsg);
+}
+
 // ── COMMAND PARSER ────────────────────────────────────
 void processCommand(char* cmd) {
   Serial.print("CMD: "); Serial.println(cmd);
@@ -408,7 +459,10 @@ void processCommand(char* cmd) {
   if (strncmp(cmd, "PING ARDUINO", 12) == 0) {
     char response[64];
     snprintf(response, sizeof(response), "PONG ARDUINO%s", cmd + 12);
+    // Send PONG
     ESP_SERIAL.println(response);
+    // Voltage hooked to PONG
+    sendVoltageReadings();
     return;
   }
 
