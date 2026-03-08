@@ -288,7 +288,7 @@ input[type=range]::-moz-range-thumb {
         <div class="speed-btn" data-speed="120">NOPEA [2]<br><span style="font-size:8px;opacity:0.4">120ms</span></div>
         <div class="speed-btn active" data-speed="350">KESKI [3]<br><span style="font-size:8px;opacity:0.4">350ms</span></div>
         <div class="speed-btn" data-speed="900">HIDAS [4]<br><span style="font-size:8px;opacity:0.4">900ms</span></div>
-        <div class="speed-btn" data-speed="3000">TOSI HIDAS [5]<br><span style="font-size:8px;opacity:0.4">3000ms</span></div>
+        <div class="speed-btn" data-speed="4500">TOSI HIDAS [5]<br><span style="font-size:8px;opacity:0.4">3000ms</span></div>
       </div>
     </div>
 
@@ -399,7 +399,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.9.1';
+var CP_VERSION    = '1.10.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -420,28 +420,97 @@ var COLORS = [
 ];
 
 // ── Cues ────────────────────────────────────────────
-// Fields set to null are left unchanged when the cue fires.
-// speed: ms (0=instant, 120=fast, 350=medium, 900=slow)
+// Fields set to null/undefined are left unchanged when the cue fires.
+// color/color2: palette name string, palette index (0-8), or {r,g,b} object
+// speed: ms (0=instant, 120=fast, 350=medium, 900=slow, 4500=very slow)
+// vaihtelu: 0-255 (sway intensity)
 // on: true=PAEAELLE, false=POIS, null=leave as-is
+// sykaehdys: true/false/undefined
+// sykaehdys2: true/false/undefined
 var CUES = [
   {
-    label: 'LEPO',
-    color: {r:80,g:0,b:0},
-    color2: null,
+    label: 'Alku',
+    color: 'Jäänsininen',
+    color2: 'Jäänsininen',
     brightness: 120,
+    vaihtelu: 0,
     tempo: 55,
-    speed: 900,
+    speed: 350,
     beat: false,
-    on: false
+    on: true,
   }, {
-    label: 'TAISTELU',
-    color: {r:255,g:20,b:0},
-    color2: {r:40,g:0,b:60},
-    brightness: 230,
-    tempo: 110,
-    speed: 120,
+    label: 'Tehtaasta POIS',
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: 200,
+    vaihtelu: 0,
+    tempo: 45,
+    speed: 350,
     beat: true,
-    on: true
+    on: true,
+  }, {
+    label: 'Sydän Zobiin',
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: 120,
+    vaihtelu: 50,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: 'Zob tunteita 1',
+    color: 'Kuuma pinkki',
+    color2: 'Täyteläinen punainen',
+    brightness: 160,
+    vaihtelu: 50,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: false,
+    sykaehdys2: true,
+  }, {
+    label: 'Zob tunteita 2',
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: 120,
+    vaihtelu: 50,
+    tempo: 10,
+    speed: 4500,
+    beat: false,
+    on: true,
+  }, {
+    label: 'Sydän pois zobista 1',
+    color: 'Kylmä valkoinen',
+    color2: 'Lämmin punainen',
+    brightness: 255,
+    vaihtelu: 50,
+    tempo: 150,
+    speed: 120,
+    beat: false,
+    on: true,
+    sykaehdys2: true,
+  }, {
+    label: 'Sydän pois zobista 2',
+    color: 'Lämmin punainen',
+    color2: 'Violetti',
+    brightness: 255,
+    vaihtelu: 50,
+    tempo: 10,
+    speed: 1500,
+    beat: false,
+    on: false,
+    sykaehdys: true,
+  }, {
+    label: 'Tehtaaseen',
+    color: 'Lämmin punainen',
+    color2: 'Täyteläinen punainen',
+    brightness: 180,
+    vaihtelu: 50,
+    tempo: 65,
+    speed: 1500,
+    beat: true,
+    on: true,
   },
 ];
 
@@ -697,6 +766,14 @@ var ACTION_MAP = {
 };
 
 // ── Scene cue presets ────────────────────────────────
+// Colors in cues can be: palette name string, palette index, or {r,g,b} object.
+function resolveCueColor(c) {
+  if (c === null || c === undefined) return null;
+  if (typeof c === 'string') return COLORS.find(function(col) { return col.name === c; }) || null;
+  if (typeof c === 'number') return COLORS[c] || null;
+  return c; // already {r,g,b}
+}
+
 function fireCue(cue) {
   if (cue.speed !== null && cue.speed !== undefined) {
     state.speed = cue.speed;
@@ -719,14 +796,14 @@ function fireCue(cue) {
     updateSliderFill(tempoSlider);
     send('TEMPO ' + cue.tempo);
   }
-  if (cue.color !== null && cue.color !== undefined) {
-    var c = cue.color;
+  var c = resolveCueColor(cue.color);
+  if (c) {
     state.primaryColor = c;
     send('VAERI ' + c.r + ',' + c.g + ',' + c.b + ' ' + spd);
     refreshPalettes();
   }
-  if (cue.color2 !== null && cue.color2 !== undefined) {
-    var c2 = cue.color2;
+  var c2 = resolveCueColor(cue.color2);
+  if (c2) {
     state.secondaryColor = c2;
     send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b);
     refreshPalettes();
@@ -743,6 +820,12 @@ function fireCue(cue) {
   }
   if (cue.on !== null && cue.on !== undefined) {
     if (cue.on) cmdPaalle(); else cmdPois();
+  }
+  if (cue.sykaehdys !== null && cue.sykaehdys !== undefined) {
+    if (cue.sykaehdys) cmdSykahdys()
+  }
+  if (cue.sykaehdys2 !== null && cue.sykaehdys2 !== undefined) {
+    if (cue.sykaehdys2) cmdSykahdys2()
   }
 }
 
