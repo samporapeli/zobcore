@@ -298,6 +298,12 @@ input[type=range]::-moz-range-thumb {
       <input type="range" id="kirkkaus-slider" min="0" max="255" value="200" step="1" style="width:100%">
       <span style="color:var(--muted);font-size:8px;white-space:nowrap">[↑ ↓]</span>
 
+      <span style="text-transform:uppercase">Vaihtelu</span>
+      <span id="vaihtelu-val" style="font-size:16px;text-align:right">0.0</span>
+      <span style="color:var(--muted);font-size:9px;text-align:center">%</span>
+      <input type="range" id="vaihtelu-slider" min="0" max="255" value="0" step="1" style="width:100%">
+      <span></span>
+
       <span style="text-transform:uppercase">Tempo</span>
       <span id="tempo-val" style="font-size:16px;text-align:right">50</span>
       <div style="display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font-size:9px;line-height:1">
@@ -305,7 +311,7 @@ input[type=range]::-moz-range-thumb {
         <div style="width:12px;height:1px;background:currentColor;opacity:0.6"></div>
         <span>min</span>
       </div>
-      <input type="range" id="tempo-slider" min="20" max="180" value="50" step="1" style="width:100%">
+      <input type="range" id="tempo-slider" min="6" max="180" value="50" step="1" style="width:100%">
       <span style="color:var(--muted);font-size:8px;white-space:nowrap">[← →]</span>
     </div>
 
@@ -392,7 +398,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.8.2';
+var CP_VERSION    = '1.9.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -443,6 +449,7 @@ var state = {
   speed:          350,
   kirkkaus:       200,
   tempo:          50,
+  swayIntensity:  0,
   primaryColor:   COLORS[0],
   secondaryColor: COLORS[0],  // same as primary = single-color beat (no separate secondary)
   beatEnabled:    false,
@@ -604,6 +611,7 @@ function cmdValmistele() {
   setTimeout(function() {
     send('KIRKKAUS ' + state.kirkkaus);
     send('TEMPO ' + state.tempo);
+    send('VAIHTELU ' + state.swayIntensity);
     var c = state.primaryColor;
     send('VAERI ' + c.r + ',' + c.g + ',' + c.b + ' 0');
     var c2 = state.secondaryColor;
@@ -722,6 +730,13 @@ function fireCue(cue) {
     send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b);
     refreshPalettes();
   }
+  if (cue.vaihtelu !== null && cue.vaihtelu !== undefined) {
+    state.swayIntensity = cue.vaihtelu;
+    vaihteluSlider.value = cue.vaihtelu;
+    document.getElementById('vaihtelu-val').textContent = kirkkausPct(cue.vaihtelu);
+    updateSliderFill(vaihteluSlider);
+    send('VAIHTELU ' + cue.vaihtelu);
+  }
   if (cue.beat !== null && cue.beat !== undefined) {
     if (cue.beat) enableBeat(); else disableBeat();
   }
@@ -822,7 +837,7 @@ document.addEventListener('keydown', function(e) {
   // ArrowLeft/ArrowRight = TEMPO −5/+5
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
-    state.tempo = Math.min(180, Math.max(20, state.tempo + (e.key === 'ArrowRight' ? 5 : -5)));
+    state.tempo = Math.min(180, Math.max(6, state.tempo + (e.key === 'ArrowRight' ? 5 : -5)));
     document.getElementById('tempo-val').textContent = state.tempo;
     tempoSlider.value = state.tempo;
     updateSliderFill(tempoSlider);
@@ -930,6 +945,19 @@ tempoSlider.addEventListener('input', function(e) {
 state.tempo = parseInt(tempoSlider.value);
 document.getElementById('tempo-val').textContent = state.tempo;
 updateSliderFill(tempoSlider);
+
+// ── Vaihtelu slider ───────────────────────────────────
+var sendVaihtelu = makeThrottle(function() { send('VAIHTELU ' + state.swayIntensity); }, 100);
+var vaihteluSlider = document.getElementById('vaihtelu-slider');
+vaihteluSlider.addEventListener('input', function(e) {
+  state.swayIntensity = parseInt(e.target.value);
+  document.getElementById('vaihtelu-val').textContent = kirkkausPct(state.swayIntensity);
+  updateSliderFill(e.target);
+  sendVaihtelu();
+});
+state.swayIntensity = parseInt(vaihteluSlider.value);
+document.getElementById('vaihtelu-val').textContent = kirkkausPct(state.swayIntensity);
+updateSliderFill(vaihteluSlider);
 
 // ── Color palettes ───────────────────────────────────
 var PRIMARY_KEYS   = ['q','w','e','r','t','y','u','i','o'];
@@ -1250,6 +1278,7 @@ wsConnect();
     beatEnabled:   state.beatEnabled,
     brightness:    state.kirkkaus,
     tempo:         state.tempo,
+    swayIntensity: state.swayIntensity,
     primaryColor:  cloneColor(state.primaryColor),
     secondaryColor: cloneColor(state.secondaryColor),
     hasSecondary:  false,
@@ -1257,6 +1286,7 @@ wsConnect();
     fadeFromColor: {r:0,g:0,b:0}, fadeFromBright: 0,
     fadeToColor:   {r:0,g:0,b:0}, fadeToBright: 0,
     lastBeatMs: 0,
+    swayStartMs: 0,
     ovlStart: 0, ovlDuration: 0,
     ovlSydaeriColor: {r:255,g:0,b:0}, ovlSydaeriBright: 255, ovlSydaeriNextMs: 0,
     renderColor: {r:0,g:0,b:0}, renderBright: 0,
@@ -1265,12 +1295,12 @@ wsConnect();
   // initialise from current UI state
   if (state.isOn) {
     if (state.beatEnabled) { tw.master = BEAT; tw.lastBeatMs = performance.now(); }
-    else                   { tw.master = STATIC; }
+    else                   { tw.master = STATIC; tw.swayStartMs = performance.now(); }
   }
 
   // ── tick master ──────────────────────────────────────────
   function tickMaster(now) {
-    var beatInterval = 60000 / Math.max(20, tw.tempo);
+    var beatInterval = 60000 / Math.max(6, tw.tempo);
     switch (tw.master) {
 
       case DARK:
@@ -1288,14 +1318,24 @@ wsConnect();
           tw.renderBright = tw.fadeToBright;
           tw.master = tw.beatEnabled ? BEAT : STATIC;
           if (tw.master === BEAT) tw.lastBeatMs = now;
+          else tw.swayStartMs = now;
         }
         return { color: tw.fadeToColor, bright: b };
       }
 
-      case STATIC:
-        tw.renderColor  = tw.primaryColor;
-        tw.renderBright = tw.brightness;
-        return { color: tw.primaryColor, bright: tw.brightness };
+      case STATIC: {
+        var swayPeriod = beatInterval * 2;
+        var elapsed    = now - tw.swayStartMs;
+        var phase      = 2 * Math.PI * elapsed / swayPeriod;
+        var colorT     = 0.5 * (1 - Math.cos(phase));
+        var intensT    = 0.5 * (1 - Math.cos(phase * 1.6180339)); // golden ratio φ
+        var sec        = tw.hasSecondary ? tw.secondaryColor : tw.primaryColor;
+        var sc         = lerp3(tw.primaryColor, sec, colorT);
+        var sb         = tw.brightness * (1 - (tw.swayIntensity / 255) * intensT);
+        tw.renderColor  = sc;
+        tw.renderBright = sb;
+        return { color: sc, bright: sb };
+      }
 
       case COLOR_CHANGE: {
         var t = tw.fadeDuration > 0 ? (now - tw.fadeStart) / tw.fadeDuration : 1;
@@ -1307,6 +1347,7 @@ wsConnect();
           tw.renderColor = tw.primaryColor;
           tw.master = tw.beatEnabled ? BEAT : STATIC;
           if (tw.master === BEAT) tw.lastBeatMs = now;
+          else tw.swayStartMs = now;
         }
         return { color: blended, bright: tw.brightness };
       }
@@ -1328,6 +1369,7 @@ wsConnect();
           tw.renderColor  = tw.primaryColor;
           tw.renderBright = tw.brightness;
           tw.master = STATIC;
+          tw.swayStartMs = now;
         }
         return { color: f.color, bright: f.bright };
       }
@@ -1362,7 +1404,7 @@ wsConnect();
     }
 
     if (tw.overlay === OVL_SYKAEHDYS2) {
-      var beatInterval = 60000 / Math.max(20, tw.tempo);
+      var beatInterval = 60000 / Math.max(6, tw.tempo);
       if (elapsed >= beatInterval) { tw.overlay = OVL_NONE; return null; }
       var activeEnd = Math.min(beatInterval, 320);
       if (elapsed < activeEnd) {
@@ -1454,6 +1496,7 @@ wsConnect();
         'bright   ' + Math.round(bright) + '/255',
         'color    rgb(' + Math.round(color.r) + ',' + Math.round(color.g) + ',' + Math.round(color.b) + ')',
         'tempo    ' + tw.tempo + 'bpm',
+        'vaihtelu ' + tw.swayIntensity,
       ].forEach(function(l, i) { ctx.fillText(l, 7, 14 + i * 13); });
     }
   }
@@ -1470,6 +1513,8 @@ wsConnect();
       var ms = parseInt(cmd.slice(9)) || 0;
       if (tw.beatEnabled) {
         tw.lastBeatMs = now; tw.master = BEAT;
+      } else if (ms === 0) {
+        tw.master = STATIC; tw.swayStartMs = now;
       } else {
         tw.fadeFromColor = {r:0,g:0,b:0}; tw.fadeToColor = cloneColor(tw.primaryColor);
         tw.fadeFromBright = 0; tw.fadeToBright = tw.brightness;
@@ -1549,11 +1594,15 @@ wsConnect();
 
     if (cmd.startsWith('TEMPO ')) {
       var bpm = parseInt(cmd.slice(6)) || 50;
-      var newInterval = 60000 / Math.max(20, bpm);
+      var oldInterval = 60000 / Math.max(6, tw.tempo);
+      var newInterval = 60000 / Math.max(6, bpm);
       if (tw.master === BEAT || tw.master === BEAT_STOPPING) {
-        var oldInterval = 60000 / Math.max(20, tw.tempo);
         var beatPos = (now - tw.lastBeatMs) % oldInterval;
         tw.lastBeatMs = now - (beatPos / oldInterval) * newInterval;
+      }
+      if (tw.master === STATIC) {
+        var elapsed = now - tw.swayStartMs;
+        tw.swayStartMs = now - elapsed * (oldInterval / newInterval);
       }
       tw.tempo = bpm;
       return;
@@ -1578,6 +1627,11 @@ wsConnect();
       var rgb = cmd.slice(7).split(',');
       tw.secondaryColor = { r: parseInt(rgb[0])||0, g: parseInt(rgb[1])||0, b: parseInt(rgb[2])||0 };
       tw.hasSecondary   = true;
+      return;
+    }
+
+    if (cmd.startsWith('VAIHTELU ')) {
+      tw.swayIntensity = Math.max(0, Math.min(255, parseInt(cmd.slice(9)) || 0));
       return;
     }
   };

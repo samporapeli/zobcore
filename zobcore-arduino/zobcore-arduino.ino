@@ -55,6 +55,16 @@ Color   colorSecondary  = {0, 0, 0};
 bool    hasSecondary    = false;
 bool    beatEnabled     = false;
 uint8_t brightness      = 200;
+// Sway runs at half tempo (SWAY_PERIOD_MULT × beatIntervalMs) so the slider
+// range covers ~0.7s–20s. Intensity oscillates at a non-integer multiple of
+// the color rate so the two cycles drift against each other organically.
+static const float SWAY_PERIOD_MULT    = 2.0f;
+static const float SWAY_INTENSITY_FREQ = 1.6180339f; // golden ratio φ — maximally aperiodic drift
+
+uint8_t swayIntensity  = 0;
+float   swayIntensityF = 0.0f;   // cached swayIntensity/255, updated on VAIHTELU
+float   swayInvPeriodF = 1.0f / 2400.0f; // cached 1/swayPeriodMs; updated on TEMPO
+unsigned long swayStartMs = 0;
 
 // ── MASTER STATE ──────────────────────────────────────
 // See docs/arduino-state-machine.md for full spec.
@@ -240,15 +250,23 @@ void tickMaster(unsigned long now) {
         renderBright = fadeToBright;
         master = beatEnabled ? BEAT : STATIC;
         if (master == BEAT) lastBeatMs = now;
+        else swayStartMs = now;
       }
       break;
     }
 
-    case STATIC:
-      renderColor  = colorPrimary;
-      renderBright = brightness;
-      writeColor(colorPrimary, brightness);
+    case STATIC: {
+      float phase   = 2.0f * PI * (float)(now - swayStartMs) * swayInvPeriodF;
+      float colorT  = 0.5f * (1.0f - cos(phase));
+      float intensT = 0.5f * (1.0f - cos(phase * SWAY_INTENSITY_FREQ));
+      Color secondColor = hasSecondary ? colorSecondary : colorPrimary;
+      Color swayColor   = blendColor(colorPrimary, secondColor, colorT);
+      uint8_t swayBright = (uint8_t)(brightness * (1.0f - swayIntensityF * intensT));
+      renderColor  = swayColor;
+      renderBright = swayBright;
+      writeColor(swayColor, swayBright);
       break;
+    }
 
     case COLOR_CHANGE: {
       float t = 1.0f;
@@ -265,6 +283,7 @@ void tickMaster(unsigned long now) {
         renderColor = colorPrimary;
         master = (beatEnabled) ? BEAT : STATIC;
         if (master == BEAT) lastBeatMs = now;
+        else swayStartMs = now;
       }
       break;
     }
@@ -284,6 +303,7 @@ void tickMaster(unsigned long now) {
         renderBright = brightness;
         writeColor(colorPrimary, brightness);
         master = STATIC;
+        swayStartMs = now;
       }
       break;
     }
@@ -565,15 +585,28 @@ void processCommand(char* cmd) {
     int bpm = atoi(cmd + 6);
     if (bpm > 0) {
       unsigned long newInterval = 60000UL / bpm;
-      // Preserve phase position so the beat doesn't jump on tempo change
+      unsigned long now = millis();
+      // Preserve beat phase
       if ((master == BEAT || master == BEAT_STOPPING) && newInterval > 0) {
-        unsigned long now    = millis();
         unsigned long beatPos = (now - lastBeatMs) % beatIntervalMs;
         float phase   = (float)beatPos / (float)beatIntervalMs;
         lastBeatMs    = now - (unsigned long)(phase * newInterval);
       }
+      // Preserve sway phase: scale elapsed by interval ratio (no modulo needed)
+      if (master == STATIC) {
+        float elapsed = (float)(now - swayStartMs);
+        swayStartMs = now - (unsigned long)(elapsed * (float)beatIntervalMs / (float)newInterval);
+      }
       beatIntervalMs = newInterval;
+      swayInvPeriodF = 1.0f / ((float)newInterval * SWAY_PERIOD_MULT);
     }
+    return;
+  }
+
+  // VAIHTELU <0-255>
+  if (strncmp(cmd, "VAIHTELU ", 9) == 0) {
+    swayIntensity  = (uint8_t)constrain(atoi(cmd + 9), 0, 255);
+    swayIntensityF = swayIntensity / 255.0f;
     return;
   }
 }
