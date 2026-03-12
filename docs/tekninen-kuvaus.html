@@ -306,26 +306,58 @@ PING ARDUINO &lt;ts2&gt;       <span class="comment"># ping jälkeen — toimii 
 <table>
   <tr><th>Komponentti</th><th>Käyttöjännite</th><th>Virransyöttö</th></tr>
   <tr><td>Arduino Micro</td><td>5V (7–12V VIN)</td><td>Suoraan 9V paristosta VIN-pinniin. Sisäinen regu hoitaa 5V:n.</td></tr>
-  <tr><td>ESP-01</td><td>3.3V</td><td>Arduinon 3.3V-pinnistä. Riittää normaalikäytössä — jos epävarma, lisää AMS1117-3.3.</td></tr>
+  <tr><td>ESP-01</td><td>3.3V</td><td>LD1117V33 regulaattori, syöttö suoraan <strong>9V paristosta</strong>. <strong>EI</strong> Arduinon 3.3V-pinnistä.</td></tr>
   <tr><td>SparkFun PicoBuck</td><td>6–36V</td><td>Suoraan 9V paristosta. PicoBuck on erillinen LED-ajuri, ei tarvitse regulointia.</td></tr>
   <tr><td>RGB LEDit</td><td>—</td><td>PicoBuckin kautta, vakiovirta-ohjattu.</td></tr>
 </table>
 
-<div class="warn">
-  <strong>ESP-01 ja virta:</strong> ESP-01 voi piikittää jopa 300mA WiFi-lähetyksen aikana.
-  Arduinon 3.3V-pinni (100mA max) saattaa olla rajalla. Käytännössä toimii,
-  mutta jos ESP käyttäytyy epävakaasti, lisää erillinen AMS1117-3.3 regulaattori
-  5V-kiskolta ESP:n VCC:lle.
+<div class="note">
+  <strong>ESP-01 virransyöttö:</strong> ESP-01 on kytketty erilliseen LD1117V33 regulaattoriin,
+  joka saa syöttönsä suoraan 9V paristolta — ei Arduinon 3.3V-pinnistä.
+  <strong>Kondensaattorit:</strong> 10 µF regulaattorin ulostulon ja GND:n väliin (datasheetin
+  stabiilius­vaatimus — ilman tätä regulaattori voi oskilloida) sekä 100 µF suoraan ESP:n
+  VCC- ja GND-pinnien väliin (WiFi-lähetyksen 200–300 mA piikkivirtojen paikallinen
+  varavarasto). Koska molemmat ovat samalla 3.3V-kiskolla, yhteinen kapasitanssi on 110 µF.
 </div>
 
 <h3>Virransyöttökaavio</h3>
 <pre>9V paristo
   ├── VIN (Arduino Micro)
   │     └── sisäinen regu → 5V (logiikka)
-  │           └── 3.3V-pinni → ESP-01 VCC
+  │           └── 3.3V-pinni → LLC LV
+  │
+  ├── LD1117V33 IN
+  │     └── LD1117V33 OUT → 3.3V  [+10µF GND]
+  │           ├── ESP-01 VCC  [+100µF GND]
+  │           └── LLC LV
   │
   └── VIN+ (SparkFun PicoBuck)
         └── PWM-ohjaus Arduinon pinnistä → RGB LEDit</pre>
+
+<h2>Jännitteen valvonta</h2>
+
+<p>Arduino mittaa kahden analogipinnin kautta virransyöttöjännitteet ja lähettää tulokset
+automaattisesti jokaisen <code>PING ARDUINO</code>-komennon jälkeen.</p>
+
+<table>
+  <tr><th>Pinni</th><th>Mittaa</th><th>Kytkentä</th><th>Viesti</th></tr>
+  <tr><td><code>A0</code></td><td>9V pariston jännite</td><td>Jännitteenjakaja: 100 kΩ (ylä) + 56 kΩ (ala)</td><td><code>JAENNITE BAT &lt;V&gt;</code></td></tr>
+  <tr><td><code>A1</code></td><td>LD1117V33 ulostulojännite (ESP:n syöttö)</td><td>Suora mittaus — ei jakajaa</td><td><code>JAENNITE ESP &lt;V&gt;</code></td></tr>
+</table>
+
+<h3>Jännitteenjakaja (A0)</h3>
+<p>Koska pariston 9V ylittää Arduinon ADC:n viitearvon (5V), jännite jaetaan ennen mittausta:</p>
+<pre>Rtop = 100 kΩ,  Rbottom = 56 kΩ
+V_A0 = V_bat × 56 / (100 + 56)  ≈  0.359 × V_bat
+
+<span class="comment"># Takaisinlaskenta (Arduino-koodi):</span>
+V_bat = V_A0 / 0.359</pre>
+<p>ADC-viitearvo on 5V (10-bittiä, 0–1023). Kun paristo on täynnä (9V), jännitteenjaon
+ulostulo on noin 3.2V — hyvin ADC-alueen sisällä.</p>
+
+<h3>ESP-jännitteen mittaus (A1)</h3>
+<p>LD1117V33:n ulostulo (~3.3V) on suoraan Arduinon ADC-alueella — ei tarvitse jakajaa.
+Arduino rajaa näytetyn arvon 3.4V:iin (ohjelmistollinen turvaraja).</p>
 
 <h2>Fyysinen kytkentä</h2>
 
@@ -344,7 +376,7 @@ laittaa molemmille kanaville selkeyden ja turvallisuuden vuoksi.</p>
 <table class="wiring-table">
   <tr><th>LLC-pinni</th><th>Kytketään</th><th>Kuvaus</th></tr>
   <tr><td>HV</td><td>Arduino 5V</td><td>Korkean puolen käyttöjännite</td></tr>
-  <tr><td>LV</td><td>Arduino 3.3V</td><td>Matalan puolen käyttöjännite — sama kisko kuin ESP VCC</td></tr>
+  <tr><td>LV</td><td>LD1117V33 ulostulo (3.3V)</td><td>Matalan puolen käyttöjännite — sama kisko kuin ESP VCC</td></tr>
   <tr><td>GND</td><td>GND (yhteinen)</td><td>Yhteinen maa — molemmat puolet</td></tr>
   <tr><td>HV TX1</td><td>Arduino pin 1 (TX1)</td><td>Arduino lähettää → ESP vastaanottaa</td></tr>
   <tr><td>LV TX1</td><td>ESP-01 RX</td><td>Sama kanava, matalan puolen liitin — nimeäminen Arduinon TX1-pinnin mukaan</td></tr>
@@ -355,7 +387,7 @@ laittaa molemmille kanaville selkeyden ja turvallisuuden vuoksi.</p>
 <h3>ESP-01 kytkentä</h3>
 <table class="wiring-table">
   <tr><th>ESP-01 pinni</th><th>Kytketään</th><th>Kuvaus</th></tr>
-  <tr><td>VCC</td><td>Arduino 3.3V</td><td>Käyttöjännite — EI 5V</td></tr>
+  <tr><td>VCC</td><td>LD1117V33 ulostulo (3.3V)</td><td>Käyttöjännite — EI 5V, EI Arduinon 3.3V-pinnistä</td></tr>
   <tr><td>GND</td><td>GND</td><td>Yhteinen maa</td></tr>
   <tr><td>CH_PD (EN)</td><td>3.3V</td><td>Pidettävä HIGH — muuten ESP ei käynnisty</td></tr>
   <tr><td>TX</td><td>LLC LV RX0</td><td>ESP lähettää → LLC → Arduino RX1</td></tr>
@@ -393,12 +425,12 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 <pre>9V paristo
   ├─── Arduino Micro VIN
   │      ├── (sisäinen regu) → 5V-kisko
-  │      │     ├── 3.3V-pinni → ESP-01 VCC
-  │      │     │                ESP-01 CH_PD
-  │      │     │                LLC LV
   │      │     ├── LLC HV
   │      │     └── (logiikkajännite muualle)
   │      ├── GND ─────────────────────────── yhteinen maa kaikille
+  │      │
+  │      │   A0 ← jännitteenjakaja (100kΩ / 56kΩ) ← 9V paristo
+  │      │   A1 ← LD1117V33 ulostulo (3.3V-kisko)
   │      │
   │      │   Serial1 TX (pin 1) → LLC HV TX1
   │      │                        LLC LV TX1 → ESP-01 RX
@@ -408,6 +440,12 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
   │      │   pin 3 (PWM) ──────────────────→ PicoBuck PWM1
   │      │   pin 5 (PWM) ──────────────────→ PicoBuck PWM2
   │      │   pin 6 (PWM) ──────────────────→ PicoBuck PWM3
+  │
+  ├─── LD1117V33 IN
+  │      └── LD1117V33 OUT → 3.3V-kisko
+  │            ├── ESP-01 VCC  (+100µF kondensaattori)
+  │            ├── ESP-01 CH_PD
+  │            └── LLC LV
   │
   └─── PicoBuck VIN+
          ├── OUT1 → LED R
@@ -462,8 +500,10 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 <h3>ESP käyttäytyy epävakaasti tai resetoituu</h3>
 <ol>
   <li>Todennäköisesti virransyöttöongelma — ESP piikittää 300mA WiFi-lähetyksissä</li>
-  <li>Lisää 100µF kondensaattori ESP:n VCC:n ja GND:n väliin</li>
-  <li>Jos ongelma jatkuu: lisää erillinen AMS1117-3.3 regulaattori 5V-kiskolta ESP:n VCC:lle</li>
+  <li>Tarkista LD1117V33 kytkentä: IN = 9V, OUT = 3.3V, GND = yhteinen maa</li>
+  <li>Varmista 10 µF kondensaattori regulaattorin ulostulon ja GND:n välissä (stabiilius­vaatimus)</li>
+  <li>Varmista 100 µF kondensaattori ESP:n VCC- ja GND-pinnien välissä</li>
+  <li>Mittaa LD1117V33:n ulostulo (A1-pinni): pitäisi näyttää ~3.2–3.3V</li>
 </ol>
 
 <h2>Sarjanopeudet</h2>

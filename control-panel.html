@@ -210,6 +210,17 @@ input[type=range]::-moz-range-thumb {
 .node-reconnect:hover { color: var(--text); border-color: var(--dim); }
 .node-reconnect:active { color: var(--accent2); }
 .chain-line { width: 1px; height: 6px; background: var(--border); margin-left: 19px; }
+/* Voltage tags */
+.voltage-tag {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.5px;
+  padding: 2px 6px; border-radius: 3px; min-width: 48px; text-align: center;
+  margin-left: auto;
+}
+.voltage-tag.green { background: #051208; color: var(--green); border: 1px solid var(--green); }
+.voltage-tag.amber { background: #120d02; color: var(--amber); border: 1px solid var(--amber); }
+.voltage-tag.red   { background: #120205; color: var(--red);   border: 1px solid var(--red);   }
+.voltage-tag.unknown { background: var(--dim); color: var(--muted); border: 1px solid var(--border); }
+.voltage-tag.stale { background: var(--surface); color: var(--dim); border: 1px solid var(--border); }
 /* Last command */
 .last-cmd-box { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
 .last-cmd-text { font-family: var(--mono); font-size: 11px; color: var(--accent2); word-break: break-all; min-height: 16px; }
@@ -252,6 +263,7 @@ input[type=range]::-moz-range-thumb {
     <div class="wifi-item"><span class="wifi-lbl">WiFi</span><span class="wifi-val">{{WIFI_SSID}}</span></div>
     <div class="wifi-item"><span class="wifi-lbl">Salasana</span><span class="wifi-val">{{WIFI_PASS}}</span></div>
     <span class="wifi-note">ESP ei vastaa &mdash; yhdistä ensin WiFi-verkkoon</span>
+    <button class="node-reconnect" id="btn-reconnect-esp" title="Pakota ESP-yhteys uudelleen" style="margin-left:auto">↺ Yhdistä uudelleen</button>
   </div>
 </div>
 
@@ -357,7 +369,7 @@ input[type=range]::-moz-range-thumb {
             <div class="node-name">ESP</div>
             <div class="node-detail" id="det-esp">odottaa...</div>
           </div>
-          <button class="node-reconnect" id="btn-reconnect-esp" title="Yhdistä ESP uudelleen">↺</button>
+          <div id="volt-esp" class="voltage-tag unknown">-- V</div>
         </div>
         <div class="chain-line"></div>
         <div class="chain-node">
@@ -366,6 +378,7 @@ input[type=range]::-moz-range-thumb {
             <div class="node-name">Arduino</div>
             <div class="node-detail" id="det-arduino">odottaa...</div>
           </div>
+          <div id="volt-bat" class="voltage-tag unknown">-- V</div>
         </div>
       </div>
     </div>
@@ -389,7 +402,7 @@ input[type=range]::-moz-range-thumb {
       <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px">
         <div class="section-label" style="margin-bottom:0">Viestiloki</div>
         <label style="font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;user-select:none">
-          <input type="checkbox" id="log-ping-toggle" style="margin-right:3px;accent-color:var(--accent2)">ping
+          <input type="checkbox" id="log-debug-toggle" style="margin-right:3px;accent-color:var(--accent2)">debug
         </label>
       </div>
       <div class="log-box" id="log-box"></div>
@@ -399,7 +412,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.11.0';
+var CP_VERSION    = '1.12.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -537,6 +550,10 @@ var state = {
     ESP:     { time: null, rtt: null },
     ARDUINO: { time: null, rtt: null },
   },
+  voltages: {
+    BAT: null,
+    ESP: null
+  },
   lastCmdText: null,
   lastCmdTime: null,
 };
@@ -546,6 +563,7 @@ var ws = null;
 var wsTimer = null;
 var wsDelay = 1000;
 var wsConnectedAt = null;
+var autoReconnectAt = null;
 
 function wsConnect() {
   clearTimeout(wsTimer);
@@ -554,6 +572,7 @@ function wsConnect() {
   ws.onopen = function() {
     wsDelay = 1000;
     wsConnectedAt = Date.now();
+    autoReconnectAt = null;
     log('Yhdistetty Zobcore-palvelimeen', 'recv');
     updateHint();
     setTimeout(sendPings, 400);
@@ -572,7 +591,7 @@ function wsConnect() {
   };
 }
 
-var logPingToggle = document.getElementById('log-ping-toggle');
+var logDebugToggle = document.getElementById('log-debug-toggle');
 
 function send(cmd) {
   if (window.dtNotifyCmd) window.dtNotifyCmd(cmd);
@@ -582,12 +601,12 @@ function send(cmd) {
     return;
   }
   ws.send(cmd);
-  if (!cmd.startsWith('PING')) {
+  if (!cmd.startsWith('PING') || logDebugToggle.checked) {
     log(cmd, 'sent');
     state.lastCmdText = cmd;
     state.lastCmdTime = Date.now();
     document.getElementById('last-cmd').textContent = cmd;
-  } else if (logPingToggle.checked) {
+  } else if (logDebugToggle.checked) {
     log(cmd, 'sent');
   }
 }
@@ -611,8 +630,40 @@ function handleMessage(msg) {
     state.pongs[node].rtt  = rtt;
     updateHint();
     if (node === 'ARDUINO') handleValmistelePong(sentAt);
-    if (logPingToggle.checked) log(msg, 'recv');
+    if (logDebugToggle.checked) log(msg, 'recv');
     return;
+  }
+    // Handle JAENNITE [DEVICE] [VOLTAGE]
+  var jaenniteMatch = msg.match(/^JAENNITE (BAT|ESP) ([\d.]+)$/);
+  if (jaenniteMatch) {
+    var device = jaenniteMatch[1];
+    var voltage = parseFloat(jaenniteMatch[2]);
+    state.voltages[device] = voltage;
+
+    // Determine color class based on thresholds
+    var colorClass = 'unknown';
+    if (device === 'ESP') {
+      if (voltage > 3.1) colorClass = 'green';
+      else if (voltage > 2.9) colorClass = 'amber';
+      else colorClass = 'red';
+    } else if (device === 'BAT') {
+      if (voltage > 8) colorClass = 'green';
+      else if (voltage > 7) colorClass = 'amber';
+      else colorClass = 'red';
+    }
+
+    // Update DOM
+    var tag = document.getElementById('volt-' + device.toLowerCase());
+    if (tag) {
+      tag.className = 'voltage-tag ' + colorClass;
+      tag.textContent = voltage.toFixed(2) + ' V';
+    }
+
+    // Log if debug is enabled
+    if (logDebugToggle.checked) {
+      log(msg, 'recv');
+    }
+    return; // Stop processing this message further
   }
   log(msg, 'recv');
 }
@@ -1306,6 +1357,21 @@ setInterval(function() {
   });
   updateBanner();
   renderLastCmdTime();
+
+  // Auto-reconnect ESP if unresponsive (3s grace on first connect, then every 10s)
+  var wsUp  = ws && ws.readyState === 1;
+  var espOk = cascadedStatus('ESP') === 'ok';
+  if (wsUp && !espOk && wsConnectedAt !== null) {
+    var now = Date.now();
+    var nextTry = autoReconnectAt === null ? wsConnectedAt + 3000 : autoReconnectAt + 10000;
+    if (now >= nextTry) { autoReconnectAt = now; send('RECONNECT_ESP'); }
+  }
+
+  // Stale voltage tags when node is offline
+  if (state.voltages.ESP !== null)
+    document.getElementById('volt-esp').classList.toggle('stale', !espOk);
+  if (state.voltages.BAT !== null)
+    document.getElementById('volt-bat').classList.toggle('stale', cascadedStatus('ARDUINO') !== 'ok');
 }, 500);
 
 // ── Log ──────────────────────────────────────────────
