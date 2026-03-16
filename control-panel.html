@@ -412,7 +412,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.12.1';
+var CP_VERSION    = '1.12.2';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -648,9 +648,9 @@ function handleMessage(msg) {
       else if (voltage >= 3.0) colorClass = 'amber'; // low
       else                     colorClass = 'red';   // critical
     } else if (device === 'BAT') {
-      if (voltage > 8) colorClass = 'green';
-      else if (voltage > 7) colorClass = 'amber';
-      else colorClass = 'red';
+      if (voltage > 7.5)      colorClass = 'green'; // healthy
+      else if (voltage > 6.5) colorClass = 'amber'; // show ending soon
+      else                    colorClass = 'red';   // replace asap
     }
 
     // Update DOM
