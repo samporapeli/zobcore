@@ -220,7 +220,7 @@ input[type=range]::-moz-range-thumb {
 .voltage-tag.amber { background: #120d02; color: var(--amber); border: 1px solid var(--amber); }
 .voltage-tag.red   { background: #120205; color: var(--red);   border: 1px solid var(--red);   }
 .voltage-tag.unknown { background: var(--dim); color: var(--muted); border: 1px solid var(--border); }
-.voltage-tag.stale { background: var(--surface); color: var(--dim); border: 1px solid var(--border); }
+.voltage-tag.stale { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
 /* Last command */
 .last-cmd-box { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
 .last-cmd-text { font-family: var(--mono); font-size: 11px; color: var(--accent2); word-break: break-all; min-height: 16px; }
@@ -412,7 +412,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.12.0';
+var CP_VERSION    = '1.12.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -596,7 +596,7 @@ var logDebugToggle = document.getElementById('log-debug-toggle');
 function send(cmd) {
   if (window.dtNotifyCmd) window.dtNotifyCmd(cmd);
   if (!ws || ws.readyState !== 1) {
-    if (!cmd.startsWith('PING') || logPingToggle.checked)
+    if (!cmd.startsWith('PING') || logDebugToggle.checked)
       log('EI LÄHETETTY (ei yhteyttä): ' + cmd, 'err');
     return;
   }
@@ -643,9 +643,10 @@ function handleMessage(msg) {
     // Determine color class based on thresholds
     var colorClass = 'unknown';
     if (device === 'ESP') {
-      if (voltage > 3.1) colorClass = 'green';
-      else if (voltage > 2.9) colorClass = 'amber';
-      else colorClass = 'red';
+      if (voltage > 3.5)      colorClass = 'red';   // overvoltage
+      else if (voltage >= 3.2) colorClass = 'green'; // nominal regulated range
+      else if (voltage >= 3.0) colorClass = 'amber'; // low
+      else                     colorClass = 'red';   // critical
     } else if (device === 'BAT') {
       if (voltage > 8) colorClass = 'green';
       else if (voltage > 7) colorClass = 'amber';
