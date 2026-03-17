@@ -184,7 +184,7 @@ fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
   <tr><td><code>POIS &lt;ms&gt;</code></td><td>Häivytys ulos, kesto millisekunneissa</td></tr>
   <tr><td><code>BLACKOUT</code></td><td>Välitön sammutus, ohittaa häivytysasetuksen</td></tr>
   <tr><td><code>VAERI &lt;r&gt;,&lt;g&gt;,&lt;b&gt; &lt;ms&gt;</code></td><td>Aseta pääväri. Jos sydän on päällä, häivyttää väriin.</td></tr>
-  <tr><td><code>VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;</code></td><td>Aseta toisioväri. Jos sama kuin pääväri, yksivärinen syke.</td></tr>
+  <tr><td><code>VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt; [&lt;ms&gt;]</code></td><td>Aseta toisioväri. Jos <code>ms</code> annettu ja sydän on staattisessa tilassa, häivyttää väriin. Jos sama kuin pääväri, yksivärinen syke.</td></tr>
   <tr><td><code>VAERI2 POIS</code></td><td>Poista toisioväri.</td></tr>
   <tr><td><code>KIRKKAUS &lt;0–255&gt;</code></td><td>Aseta kirkkaus (gamma-korjattu)</td></tr>
   <tr><td><code>TEMPO &lt;bpm&gt;</code></td><td>Aseta syketaajuus lyöntiä per minuutti (20–180)</td></tr>
@@ -517,8 +517,8 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 <h2>Versiotiedot</h2>
 <table>
   <tr><th>Komponentti</th><th>Versio / malli</th></tr>
-  <tr><td>server.js</td><td>1.1.2</td></tr>
-  <tr><td>control-panel.html</td><td>1.9.1</td></tr>
+  <tr><td>server.js</td><td>1.1.4</td></tr>
+  <tr><td>control-panel.html</td><td>1.12.6</td></tr>
   <tr><td>Node.js</td><td>18+ suositeltu</td></tr>
   <tr><td>ws (npm)</td><td>^8.19.0</td></tr>
   <tr><td>Arduino IDE</td><td>2.x</td></tr>

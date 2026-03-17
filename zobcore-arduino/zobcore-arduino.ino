@@ -121,6 +121,11 @@ Color   fadeToColor        = {0, 0, 0};
 uint8_t fadeFromBright     = 0;
 uint8_t fadeToBright       = 0;
 
+// Secondary-color fade (STATIC mode only)
+Color         fadeFromSecondary = {0, 0, 0};
+unsigned long secFadeStart      = 0;
+unsigned long secFadeDuration   = 0;
+
 // Snapshot of rendered color+brightness used by transitions and overlays
 Color   renderColor  = {0, 0, 0};
 uint8_t renderBright = 0;
@@ -292,7 +297,14 @@ void tickMaster(unsigned long now) {
       float phase   = 2.0f * PI * (float)(now - swayStartMs) * swayInvPeriodF;
       float colorT  = 0.5f * (1.0f - cos(phase));
       float intensT = 0.5f * (1.0f - cos(phase * SWAY_INTENSITY_FREQ));
-      Color secondColor = hasSecondary ? colorSecondary : colorPrimary;
+      Color effSecondary = colorSecondary;
+      if (secFadeDuration > 0) {
+        if (secFadeStart == 0) secFadeStart = now;
+        float secT = (float)(now - secFadeStart) / (float)secFadeDuration;
+        if (secT >= 1.0f) { secFadeDuration = 0; }
+        else { effSecondary = blendColor(fadeFromSecondary, colorSecondary, easeInOut(secT)); }
+      }
+      Color secondColor = hasSecondary ? effSecondary : colorPrimary;
       Color swayColor   = blendColor(colorPrimary, secondColor, colorT);
       uint8_t swayBright = (uint8_t)(brightness * (1.0f - swayIntensityF * intensT));
       renderColor  = swayColor;
@@ -613,16 +625,24 @@ void processCommand(char* cmd) {
     return;
   }
 
-  // VAERI2 <r>,<g>,<b>
+  // VAERI2 <r>,<g>,<b> [<ms>]
   if (strncmp(cmd, "VAERI2 ", 7) == 0) {
     int r, g, b;
-    if (sscanf(cmd + 7, "%d,%d,%d", &r, &g, &b) == 3) {
-      colorSecondary = {
+    unsigned long ms = 0;
+    int parsed = sscanf(cmd + 7, "%d,%d,%d %lu", &r, &g, &b, &ms);
+    if (parsed >= 3) {
+      Color newSec = {
         (uint8_t)constrain(r, 0, 255),
         (uint8_t)constrain(g, 0, 255),
         (uint8_t)constrain(b, 0, 255)
       };
-      hasSecondary = true;
+      if (ms > 0 && (master == STATIC || master == COLOR_CHANGE)) {
+        fadeFromSecondary = colorSecondary;
+        secFadeStart    = 0;  // 0 = start on first STATIC tick
+        secFadeDuration = ms;
+      }
+      colorSecondary = newSec;
+      hasSecondary   = true;
     }
     return;
   }

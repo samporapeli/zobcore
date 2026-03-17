@@ -412,7 +412,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.12.3';
+var CP_VERSION    = '1.12.6';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -873,7 +873,7 @@ function execSingleCue(cue) {
   const c2 = resolveCueColor(cue.color2);
   if (c2) {
     state.secondaryColor = c2;
-    send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b);
+    send('VAERI2 ' + c2.r + ',' + c2.g + ',' + c2.b + ' ' + spd);
     refreshPalettes();
   }
 
@@ -1189,7 +1189,7 @@ function buildPalette(containerId, onSelect, getActive) {
       syncPaletteActive(containerId, getActive);
       if (containerId === 'palette-secondary') {
         state.secondaryColor = color;
-        send('VAERI2 '+color.r+','+color.g+','+color.b);
+        send('VAERI2 '+color.r+','+color.g+','+color.b+' '+state.speed);
       }
       if (containerId === 'palette-primary') {
         state.primaryColor = color;
@@ -1505,6 +1505,7 @@ wsConnect();
     fadeStart: 0, fadeDuration: 0,
     fadeFromColor: {r:0,g:0,b:0}, fadeFromBright: 0,
     fadeToColor:   {r:0,g:0,b:0}, fadeToBright: 0,
+    fadeFromSecondary: {r:0,g:0,b:0}, secFadeStart: 0, secFadeDuration: 0,
     lastBeatMs: 0,
     swayStartMs: 0,
     ovlStart: 0, ovlDuration: 0,
@@ -1549,7 +1550,14 @@ wsConnect();
         var phase      = 2 * Math.PI * elapsed / swayPeriod;
         var colorT     = 0.5 * (1 - Math.cos(phase));
         var intensT    = 0.5 * (1 - Math.cos(phase * 1.6180339)); // golden ratio φ
-        var sec        = tw.hasSecondary ? tw.secondaryColor : tw.primaryColor;
+        var effSec     = tw.secondaryColor;
+        if (tw.secFadeDuration > 0) {
+          if (tw.secFadeStart === 0) tw.secFadeStart = now;
+          var secT = (now - tw.secFadeStart) / tw.secFadeDuration;
+          if (secT >= 1) { tw.secFadeDuration = 0; }
+          else { effSec = lerp3(tw.fadeFromSecondary, tw.secondaryColor, easeInOut(secT)); }
+        }
+        var sec        = tw.hasSecondary ? effSec : tw.primaryColor;
         var sc         = lerp3(tw.primaryColor, sec, colorT);
         var sb         = tw.brightness * (1 - (tw.swayIntensity / 255) * intensT);
         tw.renderColor  = sc;
@@ -1846,8 +1854,16 @@ wsConnect();
     }
 
     if (cmd.startsWith('VAERI2 ')) {
-      var rgb = cmd.slice(7).split(',');
-      tw.secondaryColor = { r: parseInt(rgb[0])||0, g: parseInt(rgb[1])||0, b: parseInt(rgb[2])||0 };
+      var parts2 = cmd.slice(7).split(' ');
+      var rgb2   = parts2[0].split(',');
+      var ms2    = parseInt(parts2[1]) || 0;
+      var newSec = { r: parseInt(rgb2[0])||0, g: parseInt(rgb2[1])||0, b: parseInt(rgb2[2])||0 };
+      if (ms2 > 0 && (tw.master === STATIC || tw.master === COLOR_CHANGE)) {
+        tw.fadeFromSecondary = cloneColor(tw.secondaryColor);
+        tw.secFadeStart    = 0;  // 0 = start on first STATIC tick
+        tw.secFadeDuration = ms2;
+      }
+      tw.secondaryColor = newSec;
       tw.hasSecondary   = true;
       return;
     }
