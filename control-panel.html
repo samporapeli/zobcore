@@ -412,7 +412,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.12.2';
+var CP_VERSION    = '1.12.3';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1730,6 +1730,8 @@ wsConnect();
 
     if (cmd.startsWith('PAEAELLE ')) {
       if (tw.master !== DARK) return;
+      // Clear any lingering beat-flash overlay so it doesn't mask the fade-in.
+      if (tw.overlay === OVL_SYKAEHDYS || tw.overlay === OVL_SYKAEHDYS2) tw.overlay = OVL_NONE;
       var ms = parseInt(cmd.slice(9)) || 0;
       if (tw.beatEnabled) {
         tw.lastBeatMs = now; tw.master = BEAT;
