@@ -598,6 +598,12 @@ void processCommand(char* cmd) {
     return;
   }
 
+  // SYKE NOLLAA — reset beat phase to zero (sway unaffected)
+  if (strcmp(cmd, "SYKE NOLLAA") == 0) {
+    lastBeatMs = millis();
+    return;
+  }
+
   // VAERI <r>,<g>,<b> <ms>
   if (strncmp(cmd, "VAERI ", 6) == 0) {
     int r, g, b;
