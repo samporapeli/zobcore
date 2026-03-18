@@ -136,6 +136,27 @@ ovat käytettävissä sekä hiirellä että näppäimistöltä. Näppäinpikanä
 toimivat kun selainikkuna on aktiivinen — <strong>Shift</strong>-näppäin väläyttää
 fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
 
+<h3>Kohtaukset (scene cues)</h3>
+<p>Kohtaus (<em>scene</em>) on erityinen cue, joka määrittelee näytöskohtauksen perustilan — värin, kirkkauden, tempon jne. Kohtaukset näytetään erillisessä vasemmanpuoleisessa paneelissa ("Kohtaukset"), eivätkä ne näy tavallisten cue-painikkeiden joukossa.</p>
+
+<p>Operaattori voi <strong>valita</strong> seuraavan kohtauksen etukäteen (<code>,</code>/<code>.</code> tai klikkaamalla) ja <strong>ajaa</strong> sen (<code>Enter</code> tai AJA-nappi) haluamallaan hetkellä. Valinta ja aktivointi ovat toisistaan riippumattomia — voi valita seuraavan kohtauksen jo kohtauksen vaihtuessa.</p>
+
+<table>
+  <tr><th>Toiminto</th><th>Näppäin</th><th>Nappi</th></tr>
+  <tr><td>Edellinen kohtaus</td><td><code>,</code></td><td>&#9664; (vasen)</td></tr>
+  <tr><td>Seuraava kohtaus</td><td><code>.</code></td><td>&#9654; (oikea)</td></tr>
+  <tr><td>Aja valittu kohtaus</td><td><code>Enter</code></td><td>AJA</td></tr>
+</table>
+
+<p>Paneeli merkitsee <strong>valitun</strong> kohtauksen amber-reunuksella ja <strong>aktiivisen</strong> (viimeksi ajetun) vihreällä. Kaksoisklikkaus valitsee ja ajaa välittömästi. Selaus kiertää ympäri listan molemmissa suunnissa.</p>
+
+<h4>Cue-kentät (scene)</h4>
+<p>Kohtausmerkintä lisätään cue-määrittelyyn <code>CUET</code>-taulukkoon:</p>
+<pre>{ label: 'Alku', scene: true, color: 'Jäänsininen', ... }</pre>
+<p>Cue voi myös laukaista kohtauksen osana omaa suoritustaan:</p>
+<pre>{ steps: [ { sykaehdys: true }, { delay: 500, triggerScene: 'Alku' } ] }</pre>
+<p><code>triggerScene</code> on kohtauksen <code>label</code>-kenttä merkkijonona. Jos kohtausta ei löydy, kenttä ohitetaan hiljaa.</p>
+
 <h3>Cue-painikkeet ja pikanäppäimet</h3>
 <table>
   <tr><th>Painike</th><th>Näppäin</th><th>Toiminto</th></tr>
@@ -153,6 +174,8 @@ fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
 <h3>Modifier-pikanäppäimet</h3>
 <table>
   <tr><th>Näppäin</th><th>Toiminto</th></tr>
+  <tr><td><code>,</code> / <code>.</code></td><td>Edellinen / seuraava kohtaus (kiertää ympäri)</td></tr>
+  <tr><td><code>Enter</code></td><td>Aja valittu kohtaus</td></tr>
   <tr><td><code>1</code> / <code>2</code> / <code>3</code> / <code>4</code></td><td>Nopeus: VÄLITÖN (0ms) / NOPEA (200ms) / KESKI (600ms) / HIDAS (1500ms)</td></tr>
   <tr><td><code>←</code> / <code>→</code></td><td>Tempo −5 / +5 BPM</td></tr>
   <tr><td><code>↑</code> / <code>↓</code></td><td>Kirkkaus +1 / −1</td></tr>
@@ -518,7 +541,7 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 <table>
   <tr><th>Komponentti</th><th>Versio / malli</th></tr>
   <tr><td>server.js</td><td>1.1.4</td></tr>
-  <tr><td>control-panel.html</td><td>1.12.6</td></tr>
+  <tr><td>control-panel.html</td><td>1.13.7</td></tr>
   <tr><td>Node.js</td><td>18+ suositeltu</td></tr>
   <tr><td>ws (npm)</td><td>^8.19.0</td></tr>
   <tr><td>Arduino IDE</td><td>2.x</td></tr>
