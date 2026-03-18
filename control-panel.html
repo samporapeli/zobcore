@@ -488,7 +488,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.13.8';
+var CP_VERSION    = '1.14.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1210,10 +1210,10 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
-  // ArrowLeft/ArrowRight = TEMPO −5/+5
+  // ArrowLeft/ArrowRight = TEMPO −1/+1
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
-    state.tempo = Math.min(180, Math.max(6, state.tempo + (e.key === 'ArrowRight' ? 5 : -5)));
+    state.tempo = Math.min(180, Math.max(6, state.tempo + (e.key === 'ArrowRight' ? 1 : -1)));
     document.getElementById('tempo-val').textContent = state.tempo;
     tempoSlider.value = state.tempo;
     updateSliderFill(tempoSlider);
