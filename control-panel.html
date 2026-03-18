@@ -495,7 +495,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.16.0';
+var CP_VERSION    = '1.16.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1342,6 +1342,7 @@ function tapTempo() {
   var now = Date.now();
   tapTimes = tapTimes.filter(function(t) { return now - t < 3000; });
   tapTimes.push(now);
+  send('SYKE NOLLAA');
   if (tapTimes.length < 2) return;
   var intervals = [];
   for (var i = 1; i < tapTimes.length; i++) intervals.push(tapTimes[i] - tapTimes[i - 1]);
@@ -1353,7 +1354,6 @@ function tapTempo() {
   tempoSlider.value = bpm;
   updateSliderFill(tempoSlider);
   send('TEMPO ' + bpm);
-  send('SYKE NOLLAA');
   var btn = document.getElementById('tap-tempo-btn');
   btn.classList.add('firing');
   setTimeout(function() { btn.classList.remove('firing'); }, 130);
