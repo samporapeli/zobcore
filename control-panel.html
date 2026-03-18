@@ -242,6 +242,15 @@ input[type=range]::-moz-range-thumb {
 .scene-fire-btn:hover { background: #091f10; border-color: var(--green); color: var(--green); }
 .scene-fire-btn:active,
 .scene-fire-btn.firing { background: var(--green); border-color: var(--green); color: #000; }
+.scene-next-btn {
+  width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+  font-family: var(--sans); font-weight: 700; font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 7px 4px; border-radius: 3px;
+  cursor: pointer; transition: all 0.08s; user-select: none; text-align: center;
+}
+.scene-next-btn:hover { background: #091f10; border-color: var(--green); color: var(--green); }
+.scene-next-btn:active,
+.scene-next-btn.firing { background: var(--green); border-color: var(--green); color: #000; }
 /* Right: Status */
 .status {
   padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0;
@@ -328,6 +337,9 @@ input[type=range]::-moz-range-thumb {
       <button class="scene-nav-btn" id="btn-scene-prev" title="Edellinen kohtaus [,]">&#9664;<span class="scene-key-hint">[,]</span></button>
       <button class="scene-fire-btn" id="btn-scene-fire" title="Aja valittu kohtaus [Enter]">AJA [↵]</button>
       <button class="scene-nav-btn" id="btn-scene-next" title="Seuraava kohtaus [.]">&#9654;<span class="scene-key-hint">[.]</span></button>
+    </div>
+    <div style="padding: 0 8px 8px">
+      <button class="scene-next-btn" id="btn-scene-fire-next" title="Aja seuraava kohtaus aktiivisesta [Shift+Enter]">AJA SEURAAVA<span class="scene-key-hint" style="display:inline;margin-top:0;margin-left:4px">[⇧↵]</span></button>
     </div>
     <div class="scene-panel-inner" id="scene-list"></div>
   </div>
@@ -476,7 +488,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.13.7';
+var CP_VERSION    = '1.13.8';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1092,6 +1104,13 @@ function fireSelectedScene(overrideIdx) {
   fireCue(SCENES[idx]);
 }
 
+function fireNextScene() {
+  var len = SCENES.length;
+  if (len === 0) return;
+  var nextIdx = sceneState.activeIdx === null ? 0 : (sceneState.activeIdx + 1) % len;
+  fireSelectedScene(nextIdx);
+}
+
 function renderScenePanel() {
   document.querySelectorAll('.scene-item').forEach(function(el) {
     var i = parseInt(el.dataset.sceneIdx);
@@ -1121,6 +1140,9 @@ function buildScenePanel() {
   });
   document.getElementById('btn-scene-fire').addEventListener('click', function() {
     fireSelectedScene();
+  });
+  document.getElementById('btn-scene-fire-next').addEventListener('click', function() {
+    fireNextScene();
   });
 }
 
@@ -1177,6 +1199,7 @@ document.addEventListener('keydown', function(e) {
   // , / . = select prev/next scene; Enter = fire selected scene
   if (e.key === ',') { e.preventDefault(); selectScene(sceneState.selectedIdx - 1); fireButton(document.getElementById('btn-scene-prev')); return; }
   if (e.key === '.') { e.preventDefault(); selectScene(sceneState.selectedIdx + 1); fireButton(document.getElementById('btn-scene-next')); return; }
+  if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); fireNextScene(); fireButton(document.getElementById('btn-scene-fire-next')); return; }
   if (e.key === 'Enter') { e.preventDefault(); fireSelectedScene(); fireButton(document.getElementById('btn-scene-fire')); return; }
 
   // 1–5 = NOPEUS
