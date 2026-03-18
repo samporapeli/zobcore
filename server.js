@@ -105,17 +105,18 @@ function tcpConnect() {
   clearTimeout(tcpTimer);
   log('TCP', 'Connecting to '+ESP_HOST+':'+ESP_PORT+'...');
   tcpSocket = new net.Socket();
+  const thisSocket = tcpSocket;
 
-  const connectTimer = setTimeout(() => tcpSocket.destroy(), 5000);
+  const connectTimer = setTimeout(() => thisSocket.destroy(), 5000);
 
-  tcpSocket.connect(ESP_PORT, ESP_HOST, () => {
+  thisSocket.connect(ESP_PORT, ESP_HOST, () => {
     clearTimeout(connectTimer);
     tcpConnected = true;
     tcpDelay     = 1000;
     log('TCP', 'Connected to ESP');
   });
 
-  tcpSocket.on('data', data => {
+  thisSocket.on('data', data => {
     tcpBuf += data.toString();
     let i;
     while ((i = tcpBuf.indexOf('\n')) !== -1) {
@@ -127,8 +128,9 @@ function tcpConnect() {
     }
   });
 
-  tcpSocket.on('close', () => {
+  thisSocket.on('close', () => {
     clearTimeout(connectTimer);
+    if (thisSocket !== tcpSocket) return; // stale socket — a newer one took over
     tcpConnected = false;
     const delay = tcpReconnectImmediate ? 100 : tcpDelay;
     tcpReconnectImmediate = false;
@@ -137,8 +139,8 @@ function tcpConnect() {
     tcpDelay = Math.min(tcpDelay * 2, 5000);
   });
 
-  tcpSocket.once('error', () => clearTimeout(connectTimer));
-  tcpSocket.on('error', err => log('TCP', 'Error: '+err.message));
+  thisSocket.once('error', () => clearTimeout(connectTimer));
+  thisSocket.on('error', err => log('TCP', 'Error: '+err.message));
 }
 
 function tcpSend(cmd) {
