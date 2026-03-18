@@ -149,6 +149,13 @@ body.shift-held .preset-key { opacity: 1; }
 }
 .speed-btn:hover { border-color: var(--dim); color: var(--text); }
 .speed-btn.active { background: var(--dim); border-color: var(--accent2); color: #fff; }
+#tap-tempo-btn {
+  height: 36px; padding: 0 6px; font-size: 10px; font-family: inherit;
+  background: var(--btn-bg); color: var(--fg); border: 1px solid var(--accent2);
+  border-radius: 3px; cursor: pointer; letter-spacing: 0.05em; text-transform: uppercase;
+  transition: all 0.08s;
+}
+#tap-tempo-btn.firing { background: var(--accent2); border-color: var(--accent2); color: #fff; transform: scale(0.96); }
 /* Sliders */
 .slider-row { display: flex; align-items: center; gap: 10px; }
 .slider-val { font-family: var(--mono); font-size: 22px; color: var(--text); min-width: 44px; text-align: right; }
@@ -393,7 +400,7 @@ input[type=range]::-moz-range-thumb {
       <input type="range" id="vaihtelu-slider" min="0" max="255" value="0" step="1" style="width:100%">
       <span></span>
 
-      <span style="text-transform:uppercase">Tempo</span>
+      <button id="tap-tempo-btn">Tempo [-]</button>
       <span id="tempo-val" style="font-size:16px;text-align:right">50</span>
       <div style="display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font-size:9px;line-height:1">
         <span>1</span>
@@ -488,7 +495,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.14.0';
+var CP_VERSION    = '1.15.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1221,6 +1228,13 @@ document.addEventListener('keydown', function(e) {
     return;
   }
 
+  // "-" = TAP TEMPO
+  if (e.key === '-') {
+    e.preventDefault();
+    tapTempo();
+    return;
+  }
+
   // ArrowUp/ArrowDown = KIRKKAUS ±1
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
@@ -1321,6 +1335,29 @@ tempoSlider.addEventListener('input', function(e) {
 state.tempo = parseInt(tempoSlider.value);
 document.getElementById('tempo-val').textContent = state.tempo;
 updateSliderFill(tempoSlider);
+
+// ── Tap tempo ─────────────────────────────────────────
+var tapTimes = [];
+function tapTempo() {
+  var now = Date.now();
+  tapTimes = tapTimes.filter(function(t) { return now - t < 3000; });
+  tapTimes.push(now);
+  if (tapTimes.length < 2) return;
+  var intervals = [];
+  for (var i = 1; i < tapTimes.length; i++) intervals.push(tapTimes[i] - tapTimes[i - 1]);
+  var avg = intervals.reduce(function(a, b) { return a + b; }, 0) / intervals.length;
+  var bpm = Math.round(60000 / avg);
+  bpm = Math.min(180, Math.max(6, bpm));
+  state.tempo = bpm;
+  document.getElementById('tempo-val').textContent = bpm;
+  tempoSlider.value = bpm;
+  updateSliderFill(tempoSlider);
+  send('TEMPO ' + bpm);
+  var btn = document.getElementById('tap-tempo-btn');
+  btn.classList.add('firing');
+  setTimeout(function() { btn.classList.remove('firing'); }, 130);
+}
+document.getElementById('tap-tempo-btn').addEventListener('click', tapTempo);
 
 // ── Vaihtelu slider ───────────────────────────────────
 var sendVaihtelu = makeThrottle(function() { send('VAIHTELU ' + state.swayIntensity); }, 100);
