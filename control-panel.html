@@ -495,7 +495,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.16.1';
+var CP_VERSION    = '1.16.2';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -855,6 +855,11 @@ function cmdValmistele() {
       send('SYKE PAEAELLE');
     } else {
       send('SYKE POIS');
+    }
+    if (state.isOn) {
+      send('PAEAELLE ' + state.speed);
+    } else {
+      send('POIS ' + state.speed);
     }
     valmistele.phase   = 'ping2';
     valmistele.pingTs2 = Date.now();
