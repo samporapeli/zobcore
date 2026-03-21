@@ -16,7 +16,8 @@ const WIFI_SSID   = 'Zobcore';
 const WIFI_PASS   = 'Uusipiha';
 
 // ── LOGGING ──────────────────────────────────────────
-const LOG_DIR = __dirname;
+const LOG_DIR = path.join(__dirname, 'logs');
+fs.mkdirSync(LOG_DIR, { recursive: true });
 let _logDate   = null;
 let _logStream = null;
 

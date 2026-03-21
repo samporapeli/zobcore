@@ -43,7 +43,11 @@ header {
 #banner {
   font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
   padding: 5px 14px; border-radius: 3px; border: 1px solid var(--border);
-  transition: all 0.4s; width: 240px; text-align: center; white-space: nowrap;
+  transition: all 0.4s; min-width: 240px; text-align: center;
+}
+#banner .rtt-stats {
+  display: block; font-size: 9px; letter-spacing: 0.5px;
+  opacity: 0.65; margin-top: 3px;
 }
 #banner.ok     { color: var(--green); border-color: var(--green); background: #051208; }
 #banner.warn   { color: var(--amber); border-color: var(--amber); background: #120d02; }
@@ -496,7 +500,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.18.1';
+var CP_VERSION    = '1.19.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -925,6 +929,32 @@ var state = {
   lastCmdTime: null,
 };
 
+// ── RTT history ─────────────────────────────────────
+var rttHistory = []; // [{t, rtt}, ...], max 1h
+var rttDrops = 0;
+var _prevArduinoOk = false;
+
+function rttAvg(windowMs) {
+  var cutoff = Date.now() - windowMs;
+  var sum = 0, count = 0;
+  for (var i = rttHistory.length - 1; i >= 0; i--) {
+    if (rttHistory[i].t < cutoff) break;
+    sum += rttHistory[i].rtt; count++;
+  }
+  return count ? Math.round(sum / count) : null;
+}
+
+function buildRttStatsLine() {
+  var windows = [{ms:15000,'l':'15s'},{ms:60000,'l':'60s'},{ms:600000,'l':'10m'},{ms:3600000,'l':'1h'}];
+  var parts = [];
+  windows.forEach(function(w) {
+    var avg = rttAvg(w.ms);
+    if (avg !== null) parts.push(w.l + ': ' + avg + 'ms');
+  });
+  if (rttDrops) parts.push('drops: ' + rttDrops);
+  return parts.join('  ');
+}
+
 // ── WebSocket ───────────────────────────────────────
 var ws = null;
 var wsTimer = null;
@@ -995,8 +1025,13 @@ function handleMessage(msg) {
     var rtt = Date.now() - sentAt;
     state.pongs[node].time = Date.now();
     state.pongs[node].rtt  = rtt;
+    if (node === 'ARDUINO') {
+      rttHistory.push({t: Date.now(), rtt: rtt});
+      var trim = Date.now() - 3600000;
+      while (rttHistory.length && rttHistory[0].t < trim) rttHistory.shift();
+      handleValmistelePong(sentAt);
+    }
     updateHint();
-    if (node === 'ARDUINO') handleValmistelePong(sentAt);
     if (logDebugToggle.checked) log(msg, 'recv');
     return;
   }
@@ -1810,10 +1845,12 @@ function updateBanner() {
 
   var totalRtt = state.pongs.ARDUINO.rtt;
   var rttSuffix = (totalRtt !== null) ? '  ' + totalRtt + 'ms RTT' : '';
+  var stats = buildRttStatsLine();
+  var statsHtml = stats ? '<span class="rtt-stats">' + stats + '</span>' : '';
   if (arduinoS === 'ok' && !latencyWarn) {
-    el.className = 'ok'; el.textContent = '\u2B24 YHTEYS OK' + rttSuffix;
+    el.className = 'ok'; el.innerHTML = '\u2B24 YHTEYS OK' + rttSuffix + statsHtml;
   } else if (arduinoS === 'ok' && latencyWarn) {
-    el.className = 'warn'; el.textContent = '\u2B24 EPÄVAKAA' + rttSuffix;
+    el.className = 'warn'; el.innerHTML = '\u2B24 EPÄVAKAA' + rttSuffix + statsHtml;
   } else if (proxyS === 'unknown') {
     el.className = 'init'; el.textContent = '\u2B24 YHDISTETÄÄN...';
   } else {
@@ -1846,6 +1883,9 @@ setInterval(function() {
     document.getElementById('det-' + n.toLowerCase()).textContent =
       parts.length ? parts.join('  ·  ') : (state.pongs[n].time ? 'ok' : 'odottaa...');
   });
+  var arduinoOkNow = cascadedStatus('ARDUINO') === 'ok';
+  if (_prevArduinoOk && !arduinoOkNow) rttDrops++;
+  _prevArduinoOk = arduinoOkNow;
   updateBanner();
   renderLastCmdTime();
 
