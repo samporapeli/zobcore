@@ -158,6 +158,14 @@
       <canvas id="chart-timeline" height="260"></canvas>
     </div>
 
+    <div class="panel" id="panel-battery" style="display:none">
+      <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:14px">
+        <div class="panel-title" style="margin-bottom:0">Voltage over time</div>
+        <span id="batt-stats" style="font-family:var(--mono);font-size:10px;color:var(--muted)"></span>
+      </div>
+      <canvas id="chart-battery" height="180"></canvas>
+    </div>
+
     <div id="bottom-row">
       <div class="panel">
         <div class="panel-title">RTT distribution — Arduino</div>
@@ -179,13 +187,14 @@
 'use strict';
 
 // ── Version ──────────────────────────────────────────
-var LA_VERSION = '1.0.0';
+var LA_VERSION = '1.1.0';
 document.getElementById('la-version').textContent = 'la-' + LA_VERSION;
 
 // ── Constants ────────────────────────────────────────
 var FRESH_MAX_RTT = 2000;   // ms; above = stale reconnect-flush pong, exclude from stats
 var DROP_GAP_MS   = 3000;   // ms gap between fresh pongs = connection drop
 var BUCKET_MS     = 5000;   // ms per timeline bucket (5s averages)
+var VOLT_BUCKET   = 30000;  // ms per voltage bucket (30s averages — voltage is slow)
 var HIST_BIN_MS   = 5;      // ms per histogram bin
 var HIST_BINS     = 40;     // bins → 0–200ms; overflow in last bin
 
@@ -194,10 +203,12 @@ var allSessions  = [];
 var loadedFiles  = {};      // filename → ParsedSession[]
 var chartTime    = null;
 var chartHist    = null;
+var chartBatt    = null;
 
 // ── Parsing ──────────────────────────────────────────
 var LINE_RE = /^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3})\] \[([^\]]+)\] (.+)$/;
 var PONG_RE = /^PONG (ESP|ARDUINO) (\d{13})$/;
+var VOLT_RE = /^JAENNITE (BAT|ESP) ([\d.]+)$/;
 
 function parseLogTs(s) {
   // Log timestamps come from toISOString() which is always UTC
@@ -218,7 +229,7 @@ function parseLog(text, filename) {
 
     if (tag === 'SYS') {
       if (msg.indexOf('session start') !== -1) {
-        cur = { filename: filename, startMs: logMs, endMs: null, esp: [], ard: [] };
+        cur = { filename: filename, startMs: logMs, endMs: null, esp: [], ard: [], batV: [], espV: [] };
         sessions.push(cur);
       } else if (msg.indexOf('Shutting down') !== -1 && cur) {
         cur.endMs = logMs;
@@ -229,14 +240,22 @@ function parseLog(text, filename) {
     if (!cur || tag !== '<TCP') continue;
 
     var pm = msg.match(PONG_RE);
-    if (!pm) continue;
+    if (pm) {
+      var sentMs = parseInt(pm[2], 10);
+      var rtt    = logMs - sentMs;
+      if (rtt > 0 && rtt <= 60000) {
+        if (pm[1] === 'ESP') cur.esp.push({ t: logMs, rtt: rtt });
+        else                 cur.ard.push({ t: logMs, rtt: rtt });
+      }
+      continue;
+    }
 
-    var sentMs = parseInt(pm[2], 10);
-    var rtt    = logMs - sentMs;
-    if (rtt <= 0 || rtt > 60000) continue;  // sanity filter
-
-    if (pm[1] === 'ESP')     cur.esp.push({ t: logMs, rtt: rtt });
-    else                     cur.ard.push({ t: logMs, rtt: rtt });
+    var vm = msg.match(VOLT_RE);
+    if (vm) {
+      var v = parseFloat(vm[2]);
+      if (vm[1] === 'BAT' && v > 4 && v < 12) cur.batV.push({ t: logMs, v: v });
+      if (vm[1] === 'ESP' && v > 1 && v < 5)  cur.espV.push({ t: logMs, v: v });
+    }
   }
 
   // If server didn't log "Shutting down", use last pong as end time
@@ -340,6 +359,38 @@ function fmtUtcTime(epochMs) {
 }
 
 // ── Charts ───────────────────────────────────────────
+// ── Voltage helpers ──────────────────────────────────
+function bucketVolt(pts) {
+  if (!pts.length) return [];
+  var map = {};
+  pts.forEach(function(p) {
+    var b = Math.floor(p.t / VOLT_BUCKET) * VOLT_BUCKET;
+    if (!map[b]) map[b] = { sum: 0, n: 0 };
+    map[b].sum += p.v; map[b].n++;
+  });
+  return Object.keys(map).sort(function(a, b) { return +a - +b; }).map(function(b) {
+    return { x: +b / 1000, y: parseFloat((map[b].sum / map[b].n).toFixed(3)) };
+  });
+}
+
+function voltStats(pts) {
+  if (!pts.length) return null;
+  var vals = pts.map(function(p) { return p.v; });
+  var sorted = vals.slice().sort(function(a, b) { return a - b; });
+  var n = Math.min(10, vals.length);
+  var start = vals.slice(0, n).reduce(function(s, v) { return s + v; }, 0) / n;
+  var end   = vals.slice(-n).reduce(function(s, v) { return s + v; }, 0) / n;
+  return {
+    start: +start.toFixed(2),
+    end:   +end.toFixed(2),
+    delta: +(end - start).toFixed(2),
+    min:   sorted[0],
+    max:   sorted[sorted.length - 1],
+    avg:   +(vals.reduce(function(s, v) { return s + v; }, 0) / vals.length).toFixed(2),
+    count: pts.length,
+  };
+}
+
 Chart.defaults.color = '#5a5a6a';
 Chart.defaults.font  = { family: 'Consolas, Menlo, monospace', size: 11 };
 
@@ -479,6 +530,81 @@ function buildHistogram(session) {
   });
 }
 
+function buildBatteryChart(session) {
+  if (chartBatt) chartBatt.destroy();
+
+  var batBuckets = bucketVolt(session.batV);
+  var espBuckets = bucketVolt(session.espV);
+
+  var datasets = [];
+  if (batBuckets.length) {
+    datasets.push({
+      label: 'BAT (V)',
+      data: batBuckets,
+      borderColor: '#d08020',
+      backgroundColor: 'rgba(208,128,32,0.08)',
+      borderWidth: 1.5,
+      pointRadius: batBuckets.length < 20 ? 3 : 0,
+      tension: 0,
+      fill: true,
+      yAxisID: 'yBat',
+    });
+  }
+  if (espBuckets.length) {
+    datasets.push({
+      label: 'ESP (V)',
+      data: espBuckets,
+      borderColor: '#6060d0',
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      pointRadius: espBuckets.length < 20 ? 3 : 0,
+      tension: 0,
+      yAxisID: 'yEsp',
+    });
+  }
+
+  chartBatt = new Chart(document.getElementById('chart-battery'), {
+    type: 'line',
+    data: { datasets: datasets },
+    options: {
+      responsive: true,
+      animation: false,
+      plugins: {
+        legend: { labels: { boxWidth: 12, padding: 20, color: '#7a7a8a' } },
+        tooltip: {
+          callbacks: {
+            title: function(items) { return fmtUtcTime(items[0].parsed.x * 1000); },
+            label: function(item) { return item.dataset.label + ': ' + item.parsed.y.toFixed(2) + 'V'; },
+          },
+        },
+      },
+      scales: {
+        x: {
+          type: 'linear',
+          grid: GRID,
+          ticks: { maxTicksLimit: 10, callback: function(v) { return fmtUtcTime(v * 1000); } },
+        },
+        yBat: {
+          position: 'left',
+          grid: GRID,
+          suggestedMin: 6.0,
+          suggestedMax: 8.8,
+          ticks: { callback: function(v) { return v.toFixed(1) + 'V'; } },
+          title: { display: true, text: 'Battery', color: '#d08020', font: { size: 10 } },
+        },
+        yEsp: {
+          position: 'right',
+          grid: { display: false },
+          suggestedMin: 2.8,
+          suggestedMax: 3.6,
+          ticks: { callback: function(v) { return v.toFixed(2) + 'V'; } },
+          title: { display: true, text: 'ESP supply', color: '#6060d0', font: { size: 10 } },
+        },
+      },
+    },
+  });
+}
+
 // ── UI rendering ─────────────────────────────────────
 function renderSession(session) {
   var stats = computeStats(session);
@@ -520,6 +646,24 @@ function renderSession(session) {
   // Charts
   buildTimeline(session, stats);
   buildHistogram(session);
+
+  // Battery chart
+  var batPanel = document.getElementById('panel-battery');
+  var hasBatt  = session.batV.length > 0 || session.espV.length > 0;
+  batPanel.style.display = hasBatt ? '' : 'none';
+  if (hasBatt) {
+    buildBatteryChart(session);
+    var bs  = voltStats(session.batV);
+    var es  = voltStats(session.espV);
+    var txt = [];
+    if (bs) {
+      txt.push('BAT ' + bs.start + 'V → ' + bs.end + 'V' +
+        (bs.delta !== 0 ? '  (Δ ' + (bs.delta > 0 ? '+' : '') + bs.delta + 'V)' : '') +
+        '  min ' + bs.min + 'V');
+    }
+    if (es) txt.push('ESP avg ' + es.avg + 'V  min ' + es.min + 'V');
+    document.getElementById('batt-stats').textContent = txt.join('   ·   ');
+  }
 
   // Drops table
   var dropsEmpty = document.getElementById('drops-empty');
