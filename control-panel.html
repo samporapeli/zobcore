@@ -496,7 +496,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.17.0';
+var CP_VERSION    = '1.18.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -505,8 +505,9 @@ var AMBER_LATENCY_TOTAL   = 200;
 var RED_AGE      = 2000;
 
 var COLORS = [
-  { name:'Lämmin punainen',     r:255, g:20,  b:15  },
-  { name:'Täyteläinen punainen',r:220, g:25,  b:55  },
+  { name:'Tumma punainen',      r:150, g:10,  b:5   },
+  { name:'Pehmeä punainen',     r:220, g:50,  b:40  },
+  { name:'Punainen',            r:255, g:20,  b:15  },
   { name:'Kuuma pinkki',        r:255, g:15,  b:130 },
   { name:'Violetti',            r:130, g:15,  b:255 },
   { name:'Jäänsininen',         r:15,  g:80,  b:255 },
@@ -516,9 +517,14 @@ var COLORS = [
   { name:'Smaragdi',            r:15,  g:200, b:60  },
 ];
 
+// ── Brightness constants ────────────────────────────
+var HIMMEA   = 80;
+var NORMAALI = 150;
+var KIRKAS   = 220;
+
 // ── Cuet ────────────────────────────────────────────
 // Fields set to null/undefined are left unchanged when the cue fires.
-// color/color2: palette name string, palette index (0-8), or {r,g,b} object
+// color/color2: palette name string, palette index (0-9), or {r,g,b} object
 // speed: ms (0=instant, 120=fast, 350=medium, 900=slow, 4500=very slow)
 // vaihtelu: 0-255 (sway intensity)
 // on: true=PAEAELLE, false=POIS, null=leave as-is
@@ -528,106 +534,324 @@ var COLORS = [
 // triggerScene: label string = select and fire that scene as part of this cue
 var CUET = [
   {
-    label: 'Alku',
+    label: '1 - Tehtaassa kiinni',
     scene: true,
-    color: 'Jäänsininen',
-    color2: 'Jäänsininen',
-    brightness: 120,
+    color: 'Tumma punainen',
+    color2: 'Tumma punainen',
+    brightness: HIMMEA,
     vaihtelu: 0,
-    tempo: 55,
+    tempo: 10,
     speed: 350,
     beat: false,
     on: true,
   }, {
-    label: 'Tehtaasta POIS',
+    label: '1b - Zob käynnistyy',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Pehmeä punainen',
+    brightness: HIMMEA,
+    vaihtelu: 25,
+    tempo: 20,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '3',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Pehmeä punainen',
+    brightness: HIMMEA,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '3 - Auts',
+    scene: true,
+    steps: [
+      {
+        color: 'Kuuma pinkki',
+        color2: 'Kuuma pinkki',
+        sykaehdys2: true,
+      }, {
+        delay: 1000,
+        triggerScene: '3b',
+      },
+    ],
+  }, {
+    label: '3b',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Pehmeä punainen',
+    brightness: HIMMEA,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '3b - Palautus',
+    scene: true,
+    steps: [
+      {
+        color: 'Punainen',
+        color2: 'Punainen',
+        brightness: KIRKAS,
+        vaihtelu: 255,
+        tempo: 140,
+        speed: 120,
+        beat: false,
+        on: true,
+      }, {
+        delay: 2500,
+        triggerScene: '3c',
+      },
+    ],
+  }, {
+    label: '3c',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Pehmeä punainen',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '5',
+    scene: true,
+    color: 'Pehmeä punainen',
+    color2: 'Kuuma pinkki',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '6',
+    scene: true,
+    color: 'Kuuma pinkki',
+    color2: 'Violetti',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '8',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Jäänsininen',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '8 - Auts v2',
+    scene: true,
+    steps: [
+      {
+        color: 'Punainen',
+        color2: 'Punainen',
+        sykaehdys2: true,
+      }, {
+        delay: 1000,
+        triggerScene: '8b',
+      },
+    ],
+  }, {
+    label: '8b',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Jäänsininen',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '8b - Ethän lähde pois',
+    scene: true,
+    steps: [
+      {
+        color: 'Punainen',
+        color2: 'Punainen',
+        sykaehdys2: true,
+      }, {
+        delay: 1000,
+        triggerScene: '8c',
+      },
+    ],
+  }, {
+    label: '8c',
+    scene: true,
+    color: 'Kuuma pinkki',
+    color2: 'Jäänsininen',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '8d - Biisi 7 jälkeen',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Jäänsininen',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '10',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Jäänsininen',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 10,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '10 - Zob monologi',
+    scene: true,
     color: 'Jäänsininen',
     color2: 'Violetti',
-    brightness: 200,
-    vaihtelu: 0,
-    tempo: 45,
+    brightness: NORMAALI,
+    vaihtelu: 20,
+    tempo: 32,
+    speed: 4500,
+    beat: true,
+    on: true,
+  }, {
+    label: '10 - Ei',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Jäänsininen',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 8,
+    speed: 0,
+    beat: false,
+    on: true,
+  }, {
+    label: '10 - Zob kanto',
+    scene: true,
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: KIRKAS,
+    vaihtelu: 25,
+    tempo: 80,
+    speed: 120,
+    beat: true,
+    on: true,
+  }, {
+    label: '10 - Biisi 9 jälkeen',
+    scene: true,
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: KIRKAS,
+    vaihtelu: 20,
+    tempo: 40,
+    speed: 900,
+    beat: true,
+    on: true,
+  }, {
+    label: '11',
+    scene: true,
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: NORMAALI,
+    vaihtelu: 20,
+    tempo: 40,
     speed: 350,
     beat: true,
     on: true,
   }, {
-    label: 'Sydän Zobiin',
+    label: '12',
     scene: true,
     color: 'Jäänsininen',
     color2: 'Violetti',
-    brightness: 120,
-    vaihtelu: 50,
+    brightness: NORMAALI,
+    vaihtelu: 20,
+    tempo: 40,
+    speed: 350,
+    beat: true,
+    on: true,
+  }, {
+    label: '12 - Sydän irrotetaan',
+    scene: true,
+    on: false,
+    beat: false,
+    brightness: 0,
+    vaihtelu: 0,
+    tempo: 0,
+    speed: 0,
+    color: 'Jäänsininen',
+    color2: 'Jäänsininen',
+  }, {
+    label: '12 - Liitetään: Sykkivä sininen',
+    scene: true,
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: NORMAALI,
+    vaihtelu: 20,
+    tempo: 65,
+    speed: 350,
+    beat: true,
+    on: true,
+  }, {
+    label: '12 - Liitetään: Sykkivä punainen',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Pehmeä punainen',
+    brightness: NORMAALI,
+    vaihtelu: 20,
+    tempo: 75,
+    speed: 350,
+    beat: true,
+    on: true,
+  }, {
+    label: '12 - Liitetään: tehdas',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Tumma punainen',
+    brightness: NORMAALI,
+    vaihtelu: 0,
     tempo: 10,
     speed: 350,
     beat: false,
     on: true,
   }, {
-    label: 'Sydän Zobiin (efekti)',
-    steps: [
-      { sykaehdys2: true },
-      { delay: 1000, triggerScene: 'Sydän Zobiin' },
-    ],
-  }, {
-    label: 'Zob tunteita',
+    label: '12 - Sydän irti tehtaasta',
     scene: true,
-    color: 'Jäänsininen',
+    color: 'Violetti',
     color2: 'Violetti',
-    brightness: 120,
-    vaihtelu: 50,
+    brightness: HIMMEA,
+    vaihtelu: 0,
     tempo: 10,
-    speed: 4500,
+    speed: 350,
     beat: false,
     on: true,
   }, {
-    label: 'Zob tunteita (efekti)',
-    steps: [
-      {
-        color: 'Kuuma pinkki',
-        color2: 'Täyteläinen punainen',
-        brightness: 160,
-        vaihtelu: 50,
-        tempo: 10,
-        speed: 350,
-        beat: false,
-        on: false,
-        sykaehdys2: true,
-      }, {
-        delay: 2000,
-        triggerScene: 'Zob tunteita',
-      },
-    ],
-  }, {
-    label: 'Sydän pois zobista',
-    steps: [
-      {
-        color: 'Lämmin punainen',
-        color2: 'Kylmä valkoinen',
-        brightness: 255,
-        vaihtelu: 50,
-        tempo: 150,
-        speed: 120,
-        beat: false,
-        on: true,
-        sykaehdys2: true,
-      }, {
-        delay: 500,
-        color: 'Lämmin punainen',
-        color2: 'Violetti',
-        brightness: 255,
-        vaihtelu: 50,
-        tempo: 10,
-        speed: 1500,
-        beat: false,
-        on: false,
-        sykaehdys: true,
-      },
-    ],
-  }, {
-    label: 'Tehtaaseen',
-    color: 'Lämmin punainen',
-    color2: 'Täyteläinen punainen',
-    brightness: 180,
-    vaihtelu: 50,
-    tempo: 65,
-    speed: 1500,
+    label: '12 - Zob herää',
+    scene: true,
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: NORMAALI,
+    vaihtelu: 20,
+    tempo: 50,
+    speed: 350,
     beat: true,
     on: true,
   },
@@ -1380,8 +1604,8 @@ document.getElementById('vaihtelu-val').textContent = kirkkausPct(state.swayInte
 updateSliderFill(vaihteluSlider);
 
 // ── Color palettes ───────────────────────────────────
-var PRIMARY_KEYS   = ['q','w','e','r','t','y','u','i','o'];
-var SECONDARY_KEYS = ['a','s','d','f','g','h','j','k','l'];
+var PRIMARY_KEYS   = ['q','w','e','r','t','y','u','i','o','p'];
+var SECONDARY_KEYS = ['a','s','d','f','g','h','j','k','l','ö'];
 
 function buildPalette(containerId, onSelect, getActive) {
   var keys = containerId === 'palette-primary' ? PRIMARY_KEYS : SECONDARY_KEYS;
