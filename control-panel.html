@@ -487,6 +487,7 @@ input[type=range]::-moz-range-thumb {
         <label style="font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;user-select:none">
           <input type="checkbox" id="log-debug-toggle" style="margin-right:3px;accent-color:var(--accent2)">debug
         </label>
+        <a id="log-download" href="/log" download style="font-family:var(--mono);font-size:9px;color:var(--muted);text-decoration:none;margin-left:auto" title="Lataa päivän session loki">lataa loki ↓</a>
       </div>
       <div class="log-box" id="log-box"></div>
     </div>
@@ -495,7 +496,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.16.2';
+var CP_VERSION    = '1.17.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;

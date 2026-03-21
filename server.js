@@ -16,8 +16,28 @@ const WIFI_SSID   = 'Zobcore';
 const WIFI_PASS   = 'Uusipiha';
 
 // ── LOGGING ──────────────────────────────────────────
+const LOG_DIR = __dirname;
+let _logDate   = null;
+let _logStream = null;
+
+function logDate() { return new Date().toISOString().slice(0, 10); }
+
+function logStream() {
+  const d = logDate();
+  if (d !== _logDate) {
+    if (_logStream) _logStream.end();
+    _logDate   = d;
+    _logStream = fs.createWriteStream(path.join(LOG_DIR, 'zobcore-session-' + d + '.log'), { flags: 'a' });
+  }
+  return _logStream;
+}
+
 function ts()          { return new Date().toISOString().replace('T',' ').slice(0,23); }
-function log(tag, msg) { console.log('['+ts()+'] ['+tag+'] '+msg); }
+function log(tag, msg) {
+  const line = '['+ts()+'] ['+tag+'] '+msg;
+  console.log(line);
+  logStream().write(line + '\n');
+}
 
 // ── HTTP ─────────────────────────────────────────────
 const STATIC = {
@@ -28,7 +48,26 @@ const STATIC = {
 };
 
 const httpServer = http.createServer((req, res) => {
-  const file = req.method === 'GET' && STATIC[req.url];
+  if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
+
+  // /log or /log?date=2026-03-21 — serve a session log file
+  const logMatch = req.url.match(/^\/log(?:\?date=([\d-]+))?$/);
+  if (logMatch) {
+    const date = (logMatch[1] && /^\d{4}-\d{2}-\d{2}$/.test(logMatch[1]))
+      ? logMatch[1] : logDate();
+    const file = path.join(LOG_DIR, 'zobcore-session-' + date + '.log');
+    fs.stat(file, (err) => {
+      if (err) { res.writeHead(404); res.end('No log for ' + date); return; }
+      res.writeHead(200, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="zobcore-session-' + date + '.log"',
+      });
+      fs.createReadStream(file).pipe(res);
+    });
+    return;
+  }
+
+  const file = STATIC[req.url];
   if (file) {
     fs.readFile(path.join(__dirname, file), 'utf8', (err, data) => {
       if (err) { res.writeHead(404); res.end(file + ' not found'); return; }
@@ -160,6 +199,7 @@ httpServer.listen(HTTP_PORT, () => {
   exec(cmd + ' ' + url);
 });
 
+log('SYS', '─── session start ───────────────────────────────────');
 tcpConnect();
 
 // ── GRACEFUL SHUTDOWN ─────────────────────────────────
