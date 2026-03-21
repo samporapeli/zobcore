@@ -502,7 +502,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.19.1';
+var CP_VERSION    = '1.20.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -512,10 +512,10 @@ var RED_AGE      = 2000;
 
 var COLORS = [
   { name:'Tumma punainen',      r:150, g:10,  b:5   },
-  { name:'Pehmeä punainen',     r:220, g:50,  b:40  },
   { name:'Punainen',            r:255, g:20,  b:15  },
   { name:'Kuuma pinkki',        r:255, g:15,  b:130 },
-  { name:'Violetti',            r:130, g:15,  b:255 },
+  { name:'Violetti',            r:200, g:15,  b:255 },
+  { name:'Sinivioletti',         r:130, g:60,  b:255 },
   { name:'Jäänsininen',         r:15,  g:80,  b:255 },
   { name:'Kylmä valkoinen',     r:200, g:220, b:255 },
   { name:'Oranssi',             r:255, g:110, b:15  },
@@ -564,7 +564,7 @@ var CUET = [
     label: '1b',
     scene: true,
     color: 'Tumma punainen',
-    color2: 'Pehmeä punainen',
+    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
     brightness: HIMMEA,
     vaihtelu: 25,
     tempo: 20,
@@ -575,7 +575,7 @@ var CUET = [
     label: '3',
     scene: true,
     color: 'Tumma punainen',
-    color2: 'Pehmeä punainen',
+    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
     brightness: HIMMEA,
     vaihtelu: 25,
     tempo: 10,
@@ -597,7 +597,7 @@ var CUET = [
     label: '3 - Takaisin',
     scene: true,
     color: 'Tumma punainen',
-    color2: 'Pehmeä punainen',
+    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
     brightness: HIMMEA,
     vaihtelu: 25,
     tempo: 10,
@@ -621,7 +621,7 @@ var CUET = [
     label: '3b',
     scene: true,
     color: 'Tumma punainen',
-    color2: 'Pehmeä punainen',
+    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
     brightness: HIMMEA,
     vaihtelu: 25,
     tempo: 10,
@@ -650,7 +650,7 @@ var CUET = [
     label: '3c',
     scene: true,
     color: 'Tumma punainen',
-    color2: 'Pehmeä punainen',
+    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
     brightness: KIRKAS,
     vaihtelu: 25,
     tempo: 10,
@@ -660,7 +660,7 @@ var CUET = [
   }, {
     label: '5',
     scene: true,
-    color: 'Pehmeä punainen',
+    color: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
     color2: 'Kuuma pinkki',
     brightness: KIRKAS,
     vaihtelu: 25,
@@ -853,13 +853,13 @@ var CUET = [
     scene: true,
     steps: [
       { color: 'Violetti',         color2: 'Kuuma pinkki',     speed: 350 },
-      { delay: 3500, color: 'Kuuma pinkki',    color2: 'Pehmeä punainen', speed: 350 },
+      { delay: 3500, color: 'Kuuma pinkki',    color2: 'Pehmeä punainen', speed: 350 }, // TODO!!! Old: 'Pehmeä punainen'
       { delay: 3500, triggerScene: '12 - Liitetään: Sykkivä punainen' },
     ],
   }, {
     label: '12 - Liitetään: Sykkivä punainen',
     scene: true,
-    color: 'Pehmeä punainen',
+    color: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
     color2: 'Tumma punainen',
     brightness: NORMAALI,
     vaihtelu: 20,
