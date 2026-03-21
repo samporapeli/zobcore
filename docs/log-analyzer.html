@@ -175,7 +175,7 @@
         <div class="panel-title">Connection drops</div>
         <div id="drops-empty" style="color:var(--muted);font-family:var(--mono);font-size:11px;padding:16px 0">No drops detected</div>
         <table class="drops-table" id="drops-table" style="display:none">
-          <thead><tr><th>Time (UTC)</th><th>Duration</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Time (Helsinki)</th><th>Duration</th><th>Notes</th></tr></thead>
           <tbody id="drops-tbody"></tbody>
         </table>
       </div>
@@ -187,7 +187,7 @@
 'use strict';
 
 // ── Version ──────────────────────────────────────────
-var LA_VERSION = '1.1.0';
+var LA_VERSION = '1.2.0';
 document.getElementById('la-version').textContent = 'la-' + LA_VERSION;
 
 // ── Constants ────────────────────────────────────────
@@ -351,11 +351,22 @@ function fmtDuration(ms) {
 }
 
 function fmtUtc(epochMs) {
-  return new Date(epochMs).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  // sv-SE locale gives ISO-like "YYYY-MM-DD HH:MM:SS" in the given timezone
+  return new Date(epochMs).toLocaleString('sv-SE', { timeZone: 'Europe/Helsinki' });
 }
 
 function fmtUtcTime(epochMs) {
-  return new Date(epochMs).toISOString().slice(11, 19) + ' UTC';
+  return new Date(epochMs).toLocaleTimeString('sv-SE', { timeZone: 'Europe/Helsinki' });
+}
+
+function helTzLabel(epochMs) {
+  try {
+    var s = new Intl.DateTimeFormat('en', {
+      timeZone: 'Europe/Helsinki', timeZoneName: 'shortOffset',
+    }).format(new Date(epochMs));
+    var m = s.match(/GMT([+-]\d+)/);
+    return 'HEL' + (m ? m[1] : '');
+  } catch(e) { return 'HEL'; }
 }
 
 // ── Charts ───────────────────────────────────────────
@@ -393,6 +404,26 @@ function voltStats(pts) {
 
 Chart.defaults.color = '#5a5a6a';
 Chart.defaults.font  = { family: 'Consolas, Menlo, monospace', size: 11 };
+
+Chart.register({
+  id: 'crosshair',
+  afterDraw: function(chart) {
+    if (!chart.tooltip._active || !chart.tooltip._active.length) return;
+    var ctx    = chart.ctx;
+    var x      = chart.tooltip._active[0].element.x;
+    var yScale = chart.scales.y || chart.scales.yBat;
+    if (!yScale) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, yScale.top);
+    ctx.lineTo(x, yScale.bottom);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(180,180,200,0.2)';
+    ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.restore();
+  },
+});
 
 var GRID = { color: 'rgba(42,42,53,0.9)' };
 
@@ -450,18 +481,20 @@ function buildTimeline(session, stats) {
     options: {
       responsive: true,
       animation: false,
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
           labels: { boxWidth: 12, padding: 20, color: '#7a7a8a' },
         },
         tooltip: {
+          filter: function(item) { return item.dataset.label !== 'drops'; },
           callbacks: {
             title: function(items) {
-              return fmtUtcTime(items[0].parsed.x * 1000);
+              var ms = items[0].parsed.x * 1000;
+              return fmtUtcTime(ms) + '  ' + helTzLabel(ms);
             },
             label: function(item) {
-              if (item.dataset.label === 'drops') return '⚠ connection drop';
-              return item.dataset.label + ': ' + item.parsed.y + 'ms avg';
+              return '  ' + item.dataset.label + ':  ' + item.parsed.y + 'ms';
             },
           },
         },
@@ -569,12 +602,18 @@ function buildBatteryChart(session) {
     options: {
       responsive: true,
       animation: false,
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { labels: { boxWidth: 12, padding: 20, color: '#7a7a8a' } },
         tooltip: {
           callbacks: {
-            title: function(items) { return fmtUtcTime(items[0].parsed.x * 1000); },
-            label: function(item) { return item.dataset.label + ': ' + item.parsed.y.toFixed(2) + 'V'; },
+            title: function(items) {
+              var ms = items[0].parsed.x * 1000;
+              return fmtUtcTime(ms) + '  ' + helTzLabel(ms);
+            },
+            label: function(item) {
+              return '  ' + item.dataset.label + ':  ' + item.parsed.y.toFixed(3) + 'V';
+            },
           },
         },
       },
