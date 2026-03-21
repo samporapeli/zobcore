@@ -547,6 +547,16 @@ var CUET = [
   }, {
     label: '1b - Zob käynnistyy',
     scene: true,
+    steps: [
+      { color: 'Amber',        color2: 'Amber',        brightness: KIRKAS, vaihtelu: 0, speed: 0, beat: false, on: true },
+      { delay: 600, color: 'Smaragdi',     color2: 'Smaragdi',     brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { delay: 600, color: 'Jäänsininen',  color2: 'Jäänsininen',  brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { delay: 600, color: 'Oranssi',      color2: 'Oranssi',      brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { delay: 600, triggerScene: '1b' },
+    ],
+  }, {
+    label: '1b',
+    scene: true,
     color: 'Tumma punainen',
     color2: 'Pehmeä punainen',
     brightness: HIMMEA,
@@ -811,10 +821,18 @@ var CUET = [
     beat: true,
     on: true,
   }, {
+    label: '12 - Liitetään: Ss→Sp',
+    scene: true,
+    steps: [
+      { color: 'Violetti',         color2: 'Kuuma pinkki',     speed: 350 },
+      { delay: 3500, color: 'Kuuma pinkki',    color2: 'Pehmeä punainen', speed: 350 },
+      { delay: 3500, triggerScene: '12 - Liitetään: Sykkivä punainen' },
+    ],
+  }, {
     label: '12 - Liitetään: Sykkivä punainen',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Pehmeä punainen',
+    color: 'Pehmeä punainen',
+    color2: 'Tumma punainen',
     brightness: NORMAALI,
     vaihtelu: 20,
     tempo: 75,
@@ -824,14 +842,11 @@ var CUET = [
   }, {
     label: '12 - Liitetään: tehdas',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Tumma punainen',
-    brightness: NORMAALI,
-    vaihtelu: 0,
-    tempo: 10,
-    speed: 350,
-    beat: false,
-    on: true,
+    steps: [
+      { on: false, beat: false, speed: 0 },
+      { delay: 200, color: 'Tumma punainen', color2: 'Tumma punainen', brightness: NORMAALI, vaihtelu: 0, tempo: 10, speed: 900 },
+      { delay: 200, on: true },
+    ],
   }, {
     label: '12 - Sydän irti tehtaasta',
     scene: true,
@@ -1356,6 +1371,14 @@ function renderScenePanel() {
   });
 }
 
+function getSceneTarget(scene) {
+  if (!scene.steps) return null;
+  for (var i = scene.steps.length - 1; i >= 0; i--) {
+    if (scene.steps[i].triggerScene) return scene.steps[i].triggerScene;
+  }
+  return null;
+}
+
 function buildScenePanel() {
   var list = document.getElementById('scene-list');
   list.innerHTML = '';
@@ -1363,7 +1386,13 @@ function buildScenePanel() {
     var el = document.createElement('div');
     el.className = 'scene-item';
     el.dataset.sceneIdx = String(idx);
-    el.textContent = scene.label;
+    var target = getSceneTarget(scene);
+    if (target) {
+      el.style.fontStyle = 'italic';
+      el.textContent = '⚡ ' + scene.label + ' ➜ ' + target;
+    } else {
+      el.textContent = scene.label;
+    }
     el.addEventListener('click', function() { selectScene(idx); });
     el.addEventListener('dblclick', function() { fireSelectedScene(idx); });
     list.appendChild(el);
