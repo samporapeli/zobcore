@@ -16,28 +16,16 @@ const WIFI_SSID   = 'Zobcore';
 const WIFI_PASS   = 'Uusipiha';
 
 // ── LOGGING ──────────────────────────────────────────
-const LOG_DIR = path.join(__dirname, 'logs');
+const LOG_DIR  = path.join(__dirname, 'logs');
 fs.mkdirSync(LOG_DIR, { recursive: true });
-let _logDate   = null;
-let _logStream = null;
-
-function logDate() { return new Date().toISOString().slice(0, 10); }
-
-function logStream() {
-  const d = logDate();
-  if (d !== _logDate) {
-    if (_logStream) _logStream.end();
-    _logDate   = d;
-    _logStream = fs.createWriteStream(path.join(LOG_DIR, 'zobcore-session-' + d + '.log'), { flags: 'a' });
-  }
-  return _logStream;
-}
+const LOG_FILE = path.join(LOG_DIR, 'zobcore-session-' + new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '') + '.log');
+const _logStream = fs.createWriteStream(LOG_FILE, { flags: 'a' });
 
 function ts()          { return new Date().toISOString().replace('T',' ').slice(0,23); }
 function log(tag, msg) {
   const line = '['+ts()+'] ['+tag+'] '+msg;
   console.log(line);
-  logStream().write(line + '\n');
+  _logStream.write(line + '\n');
 }
 
 // ── HTTP ─────────────────────────────────────────────
@@ -53,17 +41,16 @@ const STATIC = {
 const httpServer = http.createServer((req, res) => {
   if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
 
-  // /log or /log?date=2026-03-21 — serve a session log file
-  const logMatch = req.url.match(/^\/log(?:\?date=([\d-]+))?$/);
+  // /log — current session log; /log?file=zobcore-session-....log — specific file
+  const logMatch = req.url.match(/^\/log(?:\?file=(zobcore-session-[\d\-T]+\.log))?$/);
   if (logMatch) {
-    const date = (logMatch[1] && /^\d{4}-\d{2}-\d{2}$/.test(logMatch[1]))
-      ? logMatch[1] : logDate();
-    const file = path.join(LOG_DIR, 'zobcore-session-' + date + '.log');
+    const basename = logMatch[1] || path.basename(LOG_FILE);
+    const file = path.join(LOG_DIR, basename);
     fs.stat(file, (err) => {
-      if (err) { res.writeHead(404); res.end('No log for ' + date); return; }
+      if (err) { res.writeHead(404); res.end('Log not found: ' + basename); return; }
       res.writeHead(200, {
         'Content-Type': 'text/plain; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="zobcore-session-' + date + '.log"',
+        'Content-Disposition': 'attachment; filename="' + basename + '"',
       });
       fs.createReadStream(file).pipe(res);
     });
@@ -202,7 +189,7 @@ httpServer.listen(HTTP_PORT, () => {
   exec(cmd + ' ' + url);
 });
 
-log('SYS', '─── session start ───────────────────────────────────');
+log('SYS', '─── session start  ' + new Date().toISOString() + '  t=' + Date.now() + ' ───');
 tcpConnect();
 
 // ── GRACEFUL SHUTDOWN ─────────────────────────────────

@@ -187,7 +187,7 @@
 'use strict';
 
 // ── Version ──────────────────────────────────────────
-var LA_VERSION = '1.3.0';
+var LA_VERSION = '1.3.1';
 document.getElementById('la-version').textContent = 'la-' + LA_VERSION;
 
 // ── Constants ────────────────────────────────────────
@@ -228,7 +228,10 @@ function parseLog(text, filename) {
 
     if (tag === 'SYS') {
       if (msg.indexOf('session start') !== -1) {
-        cur = { filename: filename, startMs: logMs, endMs: null, esp: [], ard: [], batV: [], espV: [] };
+        // Prefer embedded epoch (ser ≥ 1.3.1), fall back to log line timestamp
+        var embeddedT = msg.match(/\bt=(\d{13})\b/);
+        var startMs   = embeddedT ? parseInt(embeddedT[1], 10) : logMs;
+        cur = { filename: filename, startMs: startMs, endMs: null, esp: [], ard: [], batV: [], espV: [] };
         sessions.push(cur);
       } else if (msg.indexOf('Shutting down') !== -1 && cur) {
         cur.endMs = logMs;
