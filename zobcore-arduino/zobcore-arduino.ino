@@ -134,6 +134,9 @@ uint8_t renderBright = 0;
 unsigned long beatIntervalMs = 1200; // 50 BPM default
 unsigned long lastBeatMs     = 0;
 
+// Deferred voltage reporting (scheduled after PONG to avoid blocking animation)
+unsigned long voltageDueMs = 0;
+
 // ── OVERLAY STATE ─────────────────────────────────────
 // Overlays fire on top of any master state for a fixed duration.
 enum OverlayState { OVL_NONE, OVL_SYKAEHDYS, OVL_SYKAEHDYS2, OVL_SYDAERI };
@@ -446,21 +449,13 @@ void tickAnimation() {
 }
 
 // -------------------------------------------------------------------
-//  Send voltage readings after a PONG reply
+//  Send voltage readings. Called from loop() after a non-blocking delay
+//  so the ESP has time to forward the preceding PONG over TCP first.
 void sendVoltageReadings() {
-  // --- A0 (battery divider) ---
   uint16_t rawBat = analogRead(PIN_VBAT);
-  float vinBat    = adcDividedToVin(rawBat);   // source voltage
-  delay(8);
-  String batMsg   = "JAENNITE BAT " + fmtVolt(vinBat);
-  ESP_SERIAL.println(batMsg);
-
-  // --- A1 (direct ESP voltage) ---
+  ESP_SERIAL.println("JAENNITE BAT " + fmtVolt(adcDividedToVin(rawBat)));
   uint16_t rawEsp = analogRead(PIN_ESP);
-  float vinEsp    = adcToVolt(rawEsp);         // already the input voltage
-  delay(8);
-  String espMsg   = "JAENNITE ESP " + fmtVolt(vinEsp);
-  ESP_SERIAL.println(espMsg);
+  ESP_SERIAL.println("JAENNITE ESP " + fmtVolt(adcToVolt(rawEsp)));
 }
 
 // ── COMMAND PARSER ────────────────────────────────────
@@ -471,10 +466,10 @@ void processCommand(char* cmd) {
   if (strncmp(cmd, "PING ARDUINO", 12) == 0) {
     char response[64];
     snprintf(response, sizeof(response), "PONG ARDUINO%s", cmd + 12);
-    // Send PONG
+    // Send PONG, then schedule voltage readings after a short delay so the
+    // ESP has time to forward the PONG over TCP before the next messages arrive.
     ESP_SERIAL.println(response);
-    // Voltage hooked to PONG
-    sendVoltageReadings();
+    voltageDueMs = millis() + 15;
     return;
   }
 
@@ -723,6 +718,10 @@ void loop() {
     }
   }
 
+  if (voltageDueMs && millis() >= voltageDueMs) {
+    voltageDueMs = 0;
+    sendVoltageReadings();
+  }
   tickAnimation();
   tickLed();
 }
