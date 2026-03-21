@@ -496,7 +496,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.18.0';
+var CP_VERSION    = '1.18.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1813,7 +1813,9 @@ function updateBanner() {
     var rttSuffix = (totalRtt !== null) ? '  ' + totalRtt + 'ms RTT' : '';
     el.className = 'ok'; el.textContent = '\u2B24 YHTEYS OK' + rttSuffix;
   } else if (arduinoS === 'ok' && latencyWarn) {
-    el.className = 'warn'; el.textContent = '\u2B24 EPÄVAKAA';
+    var totalRtt2 = state.pongs.ARDUINO.rtt;
+    var rttSuffix2 = (totalRtt2 !== null) ? '  ' + totalRtt2 + 'ms RTT' : '';
+    el.className = 'warn'; el.textContent = '\u2B24 EPÄVAKAA' + rttSuffix2;
   } else if (proxyS === 'unknown') {
     el.className = 'init'; el.textContent = '\u2B24 YHDISTETÄÄN...';
   } else {
