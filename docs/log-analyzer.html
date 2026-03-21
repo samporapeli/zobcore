@@ -279,6 +279,7 @@ function computeStats(session) {
 
   return {
     totalMs:   totalMs,
+    downMs:    downMs,
     uptimePct: uptimePct,
     drops:     drops,
     count:     freshRtt.length,
@@ -485,14 +486,17 @@ function renderSession(session) {
   var uptimeEl = document.getElementById('stat-uptime');
   uptimeEl.textContent = stats.uptimePct + '%';
   uptimeEl.className   = 'stat-value ' + (stats.uptimePct >= 99 ? 'good' : stats.uptimePct >= 95 ? 'warn' : 'bad');
-  var downSec = Math.round(stats.drops.reduce(function(s,d){return s+d.duration;},0) / 1000);
-  document.getElementById('stat-uptime-sub').textContent = downSec ? fmtDuration(downSec * 1000) + ' down' : 'no downtime';
+  document.getElementById('stat-uptime-sub').textContent =
+    stats.downMs > 0 ? fmtDuration(stats.downMs) + ' down' :
+    stats.count  > 0 ? 'no downtime' : 'no Arduino data';
 
   // Drops
   var dropsEl = document.getElementById('stat-drops');
   dropsEl.textContent = stats.drops.length;
-  dropsEl.className   = 'stat-value ' + (stats.drops.length === 0 ? 'good' : 'bad');
-  document.getElementById('stat-drops-sub').textContent = stats.drops.length ? 'connection losses' : 'perfect session';
+  dropsEl.className   = 'stat-value ' + (stats.uptimePct === 0 ? 'bad' : stats.drops.length === 0 ? 'good' : 'bad');
+  document.getElementById('stat-drops-sub').textContent =
+    stats.count  === 0 ? 'no Arduino data' :
+    stats.drops.length ? 'connection losses' : 'perfect session';
 
   // p50
   document.getElementById('stat-p50').textContent = stats.p50 ? stats.p50 + 'ms' : '—';
