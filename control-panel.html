@@ -1808,14 +1808,12 @@ function updateBanner() {
   var proxyS   = cascadedStatus('PROXY');
   var latencyWarn = nodeLatencyAmber('PROXY') || nodeLatencyAmber('ARDUINO');
 
+  var totalRtt = state.pongs.ARDUINO.rtt;
+  var rttSuffix = (totalRtt !== null) ? '  ' + totalRtt + 'ms RTT' : '';
   if (arduinoS === 'ok' && !latencyWarn) {
-    var totalRtt = state.pongs.ARDUINO.rtt;
-    var rttSuffix = (totalRtt !== null) ? '  ' + totalRtt + 'ms RTT' : '';
     el.className = 'ok'; el.textContent = '\u2B24 YHTEYS OK' + rttSuffix;
   } else if (arduinoS === 'ok' && latencyWarn) {
-    var totalRtt2 = state.pongs.ARDUINO.rtt;
-    var rttSuffix2 = (totalRtt2 !== null) ? '  ' + totalRtt2 + 'ms RTT' : '';
-    el.className = 'warn'; el.textContent = '\u2B24 EPÄVAKAA' + rttSuffix2;
+    el.className = 'warn'; el.textContent = '\u2B24 EPÄVAKAA' + rttSuffix;
   } else if (proxyS === 'unknown') {
     el.className = 'init'; el.textContent = '\u2B24 YHDISTETÄÄN...';
   } else {
