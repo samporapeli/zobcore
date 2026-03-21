@@ -100,6 +100,7 @@
     <div style="display:flex;align-items:baseline;gap:8px">
       <span class="logo-name">Zobcore</span>
       <span class="header-sub">Log Analyzer</span>
+      <span id="la-version" style="font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px"></span>
     </div>
   </div>
 </header>
@@ -176,6 +177,10 @@
 
 <script>
 'use strict';
+
+// ── Version ──────────────────────────────────────────
+var LA_VERSION = '1.0.0';
+document.getElementById('la-version').textContent = 'la-' + LA_VERSION;
 
 // ── Constants ────────────────────────────────────────
 var FRESH_MAX_RTT = 2000;   // ms; above = stale reconnect-flush pong, exclude from stats

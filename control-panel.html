@@ -37,9 +37,10 @@ header {
 .logo-corp { font-family: var(--sans); font-weight: 700; font-size: 9px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; line-height: 1; }
 .logo-name { font-weight: 700; font-size: 19px; letter-spacing: 5px; color: var(--accent); text-transform: uppercase; line-height: 1; }
 #clock { font-family: var(--mono); font-size: 13px; color: var(--text); letter-spacing: 2px; margin-left: auto; }
-#tek-link { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-decoration: none; }
-#tek-link:hover { color: var(--text); }
-#tek-link::after { content: ' ↗'; opacity: 0.5; }
+.doc-link { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-decoration: none; }
+.doc-link:hover { color: var(--text); }
+.doc-link::after { content: ' ↗'; opacity: 0.5; }
+#tek-link { /* kept for backwards compat */ }
 #banner {
   font-family: var(--mono); font-size: 12px; letter-spacing: 1px;
   padding: 5px 14px; border-radius: 3px; border: 1px solid var(--border);
@@ -321,7 +322,8 @@ input[type=range]::-moz-range-thumb {
     </div>
   </div>
   <div id="clock">00:00:00</div>
-  <a id="tek-link" href="docs/tekninen-kuvaus.html" target="_blank">tekninen kuvaus</a>
+  <a id="tek-link" class="doc-link" href="docs/tekninen-kuvaus.html" target="_blank">tekninen kuvaus</a>
+  <a class="doc-link" href="docs/log-analyzer.html" target="_blank">log analyzer</a>
   <div id="kbd-indicator" title="Näppäimistöohjaus aktiivinen kun vihreä. Paina Shift varmistaaksesi.">NÄPPIS</div>
   <div id="banner" class="init">&#11044; YHDISTETÄÄN...</div>
 </header>
@@ -500,7 +502,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.19.0';
+var CP_VERSION    = '1.19.1';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
