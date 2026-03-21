@@ -44,8 +44,10 @@ function log(tag, msg) {
 const STATIC = {
   '/':                    'control-panel.html',
   '/index.html':          'control-panel.html',
-  '/tekninen-kuvaus.html':     'docs/tekninen-kuvaus.html',
-  '/docs/tekninen-kuvaus.html':'docs/tekninen-kuvaus.html',
+  '/tekninen-kuvaus.html':          'docs/tekninen-kuvaus.html',
+  '/docs/tekninen-kuvaus.html':     'docs/tekninen-kuvaus.html',
+  '/log-analyzer.html':             'docs/log-analyzer.html',
+  '/docs/log-analyzer.html':        'docs/log-analyzer.html',
 };
 
 const httpServer = http.createServer((req, res) => {
