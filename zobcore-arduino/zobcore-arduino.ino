@@ -451,14 +451,14 @@ void sendVoltageReadings() {
   // --- A0 (battery divider) ---
   uint16_t rawBat = analogRead(PIN_VBAT);
   float vinBat    = adcDividedToVin(rawBat);   // source voltage
+  delay(8);
   String batMsg   = "JAENNITE BAT " + fmtVolt(vinBat);
-  ESP_SERIAL.println(batMsg);                 // send to ESP side
+  ESP_SERIAL.println(batMsg);
 
   // --- A1 (direct ESP voltage) ---
   uint16_t rawEsp = analogRead(PIN_ESP);
   float vinEsp    = adcToVolt(rawEsp);         // already the input voltage
-  // Clip to the 3.4 V limit you mentioned (optional safety guard)
-  if (vinEsp > 3.4f) vinEsp = 3.4f;
+  delay(8);
   String espMsg   = "JAENNITE ESP " + fmtVolt(vinEsp);
   ESP_SERIAL.println(espMsg);
 }
