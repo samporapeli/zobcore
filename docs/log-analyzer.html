@@ -187,7 +187,7 @@
 'use strict';
 
 // ── Version ──────────────────────────────────────────
-var LA_VERSION = '1.3.1';
+var LA_VERSION = '1.4.0';
 document.getElementById('la-version').textContent = 'la-' + LA_VERSION;
 
 // ── Constants ────────────────────────────────────────
@@ -196,6 +196,7 @@ var DROP_GAP_MS   = 3000;   // ms gap between fresh pongs = connection drop
 var BUCKET_MS     = 5000;   // ms per timeline bucket (5s averages)
 var VOLT_BUCKET   = 30000;  // ms per voltage bucket (30s averages — voltage is slow)
 var HIST_TARGET_BINS = 40;  // target bin count; actual range auto-sized from data
+var ROLLING_WINDOW   = 60;  // buckets for rolling RTT average (~5 min at BUCKET_MS=5s)
 
 // ── State ────────────────────────────────────────────
 var allSessions  = [];
@@ -334,6 +335,16 @@ function bucketRtt(pts) {
   });
 }
 
+function rollingAvg(pts) {
+  // Trailing rolling average over ROLLING_WINDOW buckets
+  return pts.map(function(p, i) {
+    var start = Math.max(0, i - ROLLING_WINDOW + 1);
+    var slice = pts.slice(start, i + 1);
+    var sum = slice.reduce(function(s, q) { return s + q.y; }, 0);
+    return { x: p.x, y: Math.round(sum / slice.length) };
+  });
+}
+
 var NICE_BINS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000];
 function niceBinMs(maxVal) {
   for (var i = 0; i < NICE_BINS.length; i++) {
@@ -432,9 +443,10 @@ var GRID = { color: 'rgba(42,42,53,0.9)' };
 function buildTimeline(session, stats) {
   if (chartTime) chartTime.destroy();
 
-  var ardBuckets = bucketRtt(session.ard);
-  var espBuckets = bucketRtt(session.esp);
-  var dropPts    = stats.drops.map(function(d) { return { x: d.t / 1000, y: null }; });
+  var ardBuckets  = bucketRtt(session.ard);
+  var espBuckets  = bucketRtt(session.esp);
+  var ardRolling  = ardBuckets.length >= 2 ? rollingAvg(ardBuckets) : [];
+  var dropPts     = stats.drops.map(function(d) { return { x: d.t / 1000, y: null }; });
 
   // Null-separated drop bands: inject nulls around each drop to break the line
   // and mark drop starts with a scatter point
@@ -466,6 +478,17 @@ function buildTimeline(session, stats) {
           pointRadius: 0,
           tension: 0.25,
           order: 3,
+        },
+        {
+          label: 'trend (5m avg)',
+          data: ardRolling,
+          borderColor: '#f0a020',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [5, 4],
+          pointRadius: 0,
+          tension: 0,
+          order: 1,
         },
         {
           label: 'drops',
