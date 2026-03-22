@@ -511,7 +511,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.23.3';
+var CP_VERSION    = '1.23.16';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -555,6 +555,7 @@ var CUET = [
   // ── Kohtaus 1 ──────────────────────────────────────
   {
     label: '1 - Tehtaassa kiinni',
+    isku: 'Sydänkehikko lavalle',
     scene: true,
     color: 'Jäänsininen',
     color2: 'Jäänsininen',
@@ -565,7 +566,14 @@ var CUET = [
     beat: false,
     on: true,
   }, {
+    label: '1 - irti tehtaasta',
+    isku: 'Sydän irtoaa kehikosta',
+    scene: true,
+    speed: 350,
+    on: false,
+  }, {
     label: '1b - Zob käynnistyy',
+    isku: "Petri: käynnistys ajassa 3, 2, 1",
     scene: true,
     steps: [
       { color: 'Amber',          color2: 'Amber',          brightness: KIRKAS, vaihtelu: 0, speed: 0, beat: false, on: true },
@@ -590,6 +598,7 @@ var CUET = [
   {
     label: '2 - Blackout',
     scene: true,
+    isku: "Kohtaus päättyy",
     beat: false,
     vaihtelu: 0,
     on: false,
@@ -598,6 +607,7 @@ var CUET = [
   // ── Kohtaus 3 ──────────────────────────────────────
   {
     label: '3',
+    isku: "Ennen kohtauksen alkua",
     scene: true,
     color: 'Jäänsininen',
     color2: 'Sinivioletti',
@@ -610,12 +620,14 @@ var CUET = [
   }, {
     label: '3 - Sammuu',
     scene: true,
+    isku: "Zob luhistuu",
     beat: false,
     on: false,
     speed: 350,
   }, {
     label: '3 - Repla',
     scene: true,
+    isku: "Zob: tiedätkö miten jäljitinmalli STALC-247 irrotetaan?",
     color: 'Jäänsininen',
     color2: 'Sinivioletti',
     brightness: HIMMEA,
@@ -626,27 +638,29 @@ var CUET = [
     on: true,
   }, {
     label: '3 - Auts',
+    isku: "Zob: Auts!",
     scene: true,
     steps: [
       { color: 'Jäänsininen', color2: 'Jäänsininen', speed: 0, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
-      { delay: 600, triggerScene: '3b' },
+      { triggerScene: '3b' },
     ],
   }, {
-    label: '3b',
+    label: '3b (HUOM! Cue 1 manuaalisesti)',
     scene: true,
     color: 'Jäänsininen',
     color2: 'Sinivioletti',
     brightness: HIMMEA,
     vaihtelu: 40,
     tempo: 7,
-    speed: 350,
+    speed: 4500,
     beat: false,
     on: true,
   }, {
     label: '3 - Biisi: Uusi jäljitin',
+    isku: "Zobiin asennetaan jäljitin olkaan",
     scene: true,
     color: 'Violetti',
     color2: 'Violetti',
@@ -660,6 +674,7 @@ var CUET = [
   // ── Kohtaus 4 – Blackout ───────────────────────────
   {
     label: '4 - Blackout',
+    isku: "Kohtauksen 3 jälkeen",
     scene: true,
     beat: false,
     vaihtelu: 0,
@@ -669,6 +684,7 @@ var CUET = [
   // ── Kohtaus 5 ──────────────────────────────────────
   {
     label: '5',
+    isku:"Kohtaus alkaa",
     scene: true,
     color: 'Violetti',
     color2: 'Violetti',
@@ -680,6 +696,7 @@ var CUET = [
     on: true,
   }, {
     label: '5 - Tv päällä',
+    isku:"Kun TV on laitettu päälle",
     scene: true,
     color: 'Sinivioletti',
     color2: 'Violetti',
@@ -691,6 +708,7 @@ var CUET = [
     on: true,
   }, {
     label: '5 - Psykofyysisiä olentoja',
+    isku:"Zob: Ihmiset ovat psykofyysissosiaalisia olentoja...",
     scene: true,
     color: 'Violetti',
     color2: 'Kuuma pinkki',
@@ -701,16 +719,9 @@ var CUET = [
     beat: false,
     on: true,
   }, {
-    label: '5 - Blackout',
-    scene: true,
-    beat: false,
-    vaihtelu: 0,
-    on: false,
-    speed: 120,
-  },
   // ── Kohtaus 6 ──────────────────────────────────────
-  {
     label: '6',
+    isku: "Ennen kohtauksen alkua",
     scene: true,
     color: 'Violetti',
     color2: 'Kuuma pinkki',
@@ -722,6 +733,7 @@ var CUET = [
     on: true,
   }, {
     label: '6 - Olet parempi',
+    isku:"Sanna (nexus-casen päällä): Olet parempi",
     scene: true,
     color: 'Kuuma pinkki',
     color2: 'Tumma punainen',
@@ -733,6 +745,7 @@ var CUET = [
     on: true,
   }, {
     label: '6 - Olet tekonoverkalta',
+    isku:"Marjatta: Olet teknoverkalta",
     scene: true,
     color: 'Violetti',
     color2: 'Tumma punainen',
@@ -746,6 +759,7 @@ var CUET = [
   // ── Kohtaus 7 – Blackout ───────────────────────────
   {
     label: '7 - Blackout',
+    isku: "Kohtauksen 6 lopussa, koko 7 on blackout",
     scene: true,
     beat: false,
     vaihtelu: 0,
@@ -764,6 +778,7 @@ var CUET = [
   // ── Kohtaus 8 ──────────────────────────────────────
   {
     label: '8',
+    isku: "Ennen kun Zob menee lavalle",
     scene: true,
     color: 'Kuuma pinkki',
     color2: 'Tumma punainen',
@@ -775,13 +790,14 @@ var CUET = [
     on: true,
   }, {
     label: '8 - Auts',
+    isku: "Zob: Auts!",
     scene: true,
     steps: [
       { color: 'Violetti', color2: 'Violetti', speed: 0, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
-      { delay: 600, triggerScene: '8b' },
+      { triggerScene: '8b' },
     ],
   }, {
     label: '8b',
@@ -791,11 +807,12 @@ var CUET = [
     brightness: KIRKAS,
     vaihtelu: 40,
     tempo: 7,
-    speed: 350,
+    speed: 4500,
     beat: false,
     on: true,
   }, {
     label: '8 - Vaikutat tunteelliselta',
+    isku: "Zob: Vaikutat tunteelliselta",
     scene: true,
     color: 'Kuuma pinkki',
     color2: 'Tumma punainen',
@@ -807,6 +824,7 @@ var CUET = [
     on: true,
   }, {
     label: '8 - Biisi 7: Ethän lähde pois',
+    isku: 'Sanna: (sanoo kaksi kertaa, isku on vasta toisella kertaa): Ethän lähde pois',
     scene: true,
     color: 'Violetti',
     color2: 'Tumma punainen',
@@ -818,6 +836,7 @@ var CUET = [
     on: true,
   }, {
     label: '8 - Biisi 7: Lotan hattu',
+    isku: 'Sanna laittaa Zobille hatun',
     scene: true,
     color: 'Jäänsininen',
     color2: 'Violetti',
@@ -831,6 +850,7 @@ var CUET = [
   // ── Kohtaus 9 – Blackout ───────────────────────────
   {
     label: '9 - Blackout',
+    isku: "Kohtauksen 8 päätyttyä",
     scene: true,
     beat: false,
     vaihtelu: 0,
@@ -840,6 +860,7 @@ var CUET = [
   // ── Kohtaus 10 ─────────────────────────────────────
   {
     label: '10',
+    isku: "Ennen kohtauksen 10 alkua",
     scene: true,
     color: 'Jäänsininen',
     color2: 'Violetti',
@@ -851,6 +872,7 @@ var CUET = [
     on: true,
   }, {
     label: '10 - Monologi',
+    isku: "Zob: Onko mahdollista ymmärtää ihmisiä, jotka muuttuvat koko ajan",
     scene: true,
     color: 'Sinivioletti',
     color2: 'Tumma punainen',
@@ -862,6 +884,7 @@ var CUET = [
     on: true,
   }, {
     label: '10 - Ei!',
+    isku:"Petri: Ei! (heti Zobin monologin jälkeen)",
     scene: true,
     color: 'Jäänsininen',
     color2: 'Sinivioletti',
@@ -873,6 +896,7 @@ var CUET = [
     on: true,
   }, {
     label: '10 - Onko minulla sydän?',
+    isku:"Zob: Onko minulla sydän?",
     scene: true,
     color: 'Jäänsininen',
     color2: 'Punainen',
@@ -884,6 +908,7 @@ var CUET = [
     on: true,
   }, {
     label: '10 - Pudottaa lapion',
+    isku:"Zob pudottaa lapion",
     scene: true,
     color: 'Jäänsininen',
     color2: 'Violetti',
@@ -895,6 +920,7 @@ var CUET = [
     on: true,
   }, {
     label: '10 - Biisi 9: Ei epäilystäkään',
+    isku: "Zob: Ei epäilystäkään, et tunne mua vähääkään",
     scene: true,
     color: 'Sinivioletti',
     color2: 'Kuuma pinkki',
@@ -906,17 +932,19 @@ var CUET = [
     on: true,
   }, {
     label: '10 - Biisi 9: Kukaan muu...',
+    isku: "Zob: kukaan muu ei voi hallita minua",
     scene: true,
     color: 'Tumma punainen',
     color2: 'Punainen',
     brightness: KIRKAS,
     vaihtelu: 40,
     tempo: 7,
-    speed: 350,
+    speed: 900,
     beat: false,
     on: true,
   }, {
     label: '10 - Biisi 9: Rinnan ääni',
+    isku:"Zob (nostosta laskeutumisen jälkeen ensimmäinen laini): Niin vahvana soi rinnassa ääni",
     scene: true,
     color: 'Tumma punainen',
     color2: 'Punainen',
@@ -937,10 +965,19 @@ var CUET = [
     speed: 350,
     beat: true,
     on: true,
+  }, {
+    label: '10 - Biisien jälkeen: Blackout',
+    isku: "Zob on lähtenyt lavalta",
+    scene: true,
+    beat: false,
+    vaihtelu: 0,
+    on: false,
+    speed: 120,
   },
   // ── Kohtaus 11 ─────────────────────────────────────
   {
     label: '11 - Alku',
+    isku: "Lotta: missä piilottelet sitä rakkinetta",
     scene: true,
     beat: true,
     on: false,
@@ -1061,7 +1098,7 @@ var CUET = [
   {
     label: 'Tehdasasetus',
     holdLoop: true,
-    triggerScene: '3b',
+    triggerScene: '3b (HUOM! Cue 1 manuaalisesti)',
     steps: [
       { color: 'Kylmä valkoinen', color2: 'Kylmä valkoinen', brightness: KIRKAS, speed: 0, on: true },
       { delay: 110, color: 'Amber',       color2: 'Amber',       speed: 0 },
