@@ -415,6 +415,7 @@ input[type=range]::-moz-range-thumb {
       <span></span>
 
       <button id="tap-tempo-btn">Tempo [-]</button>
+      <label style="display:flex;align-items:center;gap:3px;color:var(--muted);font-size:9px;white-space:nowrap"><input id="tap-slow-pct" type="number" min="0" max="20" step="0.5" value="3" style="width:36px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:9px;padding:1px 3px;border-radius:2px;text-align:right">% hid</label>
       <span id="tempo-val" style="font-size:16px;text-align:right">50</span>
       <div style="display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font-size:9px;line-height:1">
         <span>1</span>
@@ -510,7 +511,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.23.0';
+var CP_VERSION    = '1.23.3';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1868,7 +1869,8 @@ function tapTempo() {
   var intervals = [];
   for (var i = 1; i < tapTimes.length; i++) intervals.push(tapTimes[i] - tapTimes[i - 1]);
   var avg = intervals.reduce(function(a, b) { return a + b; }, 0) / intervals.length;
-  var bpm = Math.round((60000 / avg) * 0.97); // run 3% slow to ensure cycle reset lands before next flash
+  var slowPct = parseFloat(document.getElementById('tap-slow-pct').value) || 0;
+  var bpm = Math.round((60000 / avg) * (1 - slowPct / 100));
   bpm = Math.min(180, Math.max(6, bpm));
   state.tempo = bpm;
   document.getElementById('tempo-val').textContent = bpm;
