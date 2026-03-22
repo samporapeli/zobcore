@@ -510,7 +510,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.22.0';
+var CP_VERSION    = '1.23.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -532,9 +532,9 @@ var COLORS = [
 ];
 
 // ── Brightness constants ────────────────────────────
-var HIMMEA   = 80;
-var NORMAALI = 150;
-var KIRKAS   = 220;
+var HIMMEA   = 110;
+var NORMAALI = 180;
+var KIRKAS   = 250;
 
 // ── Cuet ────────────────────────────────────────────
 // Fields set to null/undefined are left unchanged when the cue fires.
@@ -546,12 +546,17 @@ var KIRKAS   = 220;
 // sykaehdys2: true/false/undefined
 // scene: true = base state scene (shown in scene panel, hidden from cue buttons)
 // triggerScene: label string = select and fire that scene as part of this cue
+// holdLoop: true = hold button/key to loop; release fires triggerScene return
+//
+// Värikartta: väri1=Jäänsininen, väri2=Sinivioletti, väri3=Violetti,
+//             väri4=Kuuma pinkki, väri5=Tumma punainen, väri6=Punainen
 var CUET = [
+  // ── Kohtaus 1 ──────────────────────────────────────
   {
     label: '1 - Tehtaassa kiinni',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Tumma punainen',
+    color: 'Jäänsininen',
+    color2: 'Jäänsininen',
     brightness: HIMMEA,
     vaihtelu: 0,
     tempo: 10,
@@ -562,53 +567,56 @@ var CUET = [
     label: '1b - Zob käynnistyy',
     scene: true,
     steps: [
-      { color: 'Amber',        color2: 'Amber',        brightness: KIRKAS, vaihtelu: 0, speed: 0, beat: false, on: true },
-      { delay: 600, color: 'Smaragdi',     color2: 'Smaragdi',     brightness: KIRKAS, vaihtelu: 0, speed: 0 },
-      { delay: 600, color: 'Jäänsininen',  color2: 'Jäänsininen',  brightness: KIRKAS, vaihtelu: 0, speed: 0 },
-      { delay: 600, color: 'Oranssi',      color2: 'Oranssi',      brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { color: 'Amber',          color2: 'Amber',          brightness: KIRKAS, vaihtelu: 0, speed: 0, beat: false, on: true },
+      { delay: 600, color: 'Smaragdi',       color2: 'Smaragdi',       brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { delay: 600, color: 'Jäänsininen',    color2: 'Jäänsininen',    brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { delay: 600, color: 'Oranssi',        color2: 'Oranssi',        brightness: KIRKAS, vaihtelu: 0, speed: 0 },
       { delay: 600, triggerScene: '1b' },
     ],
   }, {
     label: '1b',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
+    color: 'Jäänsininen',
+    color2: 'Sinivioletti',
     brightness: HIMMEA,
-    vaihtelu: 25,
-    tempo: 20,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 350,
     beat: false,
     on: true,
-  }, {
+  },
+  // ── Kohtaus 2 – Blackout ───────────────────────────
+  {
+    label: '2 - Blackout',
+    scene: true,
+    on: false,
+    speed: 0,
+  },
+  // ── Kohtaus 3 ──────────────────────────────────────
+  {
     label: '3',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
+    color: 'Jäänsininen',
+    color2: 'Sinivioletti',
     brightness: HIMMEA,
-    vaihtelu: 25,
-    tempo: 10,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 350,
     beat: false,
     on: true,
   }, {
-    label: '3 - Pois',
+    label: '3 - Sammuu',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Tumma punainen',
-    brightness: 30,
-    vaihtelu: 0,
-    tempo: 10,
-    speed: 900,
-    beat: false,
-    on: true,
+    on: false,
+    speed: 350,
   }, {
-    label: '3 - Takaisin',
+    label: '3 - Repla',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
+    color: 'Jäänsininen',
+    color2: 'Sinivioletti',
     brightness: HIMMEA,
-    vaihtelu: 25,
-    tempo: 10,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 350,
     beat: false,
     on: true,
@@ -616,295 +624,422 @@ var CUET = [
     label: '3 - Auts',
     scene: true,
     steps: [
-      {
-        color: 'Kuuma pinkki',
-        color2: 'Kuuma pinkki',
-        sykaehdys2: true,
-      }, {
-        delay: 1000,
-        triggerScene: '3b',
-      },
+      { color: 'Jäänsininen', color2: 'Jäänsininen', speed: 0, sykaehdys2: true },
+      { delay: 150, sykaehdys2: true },
+      { delay: 150, sykaehdys2: true },
+      { delay: 150, sykaehdys2: true },
+      { delay: 600, triggerScene: '3b' },
     ],
   }, {
     label: '3b',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
+    color: 'Jäänsininen',
+    color2: 'Sinivioletti',
     brightness: HIMMEA,
-    vaihtelu: 25,
-    tempo: 10,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 350,
     beat: false,
     on: true,
   }, {
-    label: '3b - Palautus',
-    scene: true,
-    steps: [
-      {
-        color: 'Punainen',
-        color2: 'Punainen',
-        brightness: KIRKAS,
-        vaihtelu: 255,
-        tempo: 140,
-        speed: 120,
-        beat: false,
-        on: true,
-      }, {
-        delay: 5000,
-        triggerScene: '3c',
-      },
-    ],
-  }, {
-    label: '3c',
-    scene: true,
-    color: 'Tumma punainen',
-    color2: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
-    brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 10,
-    speed: 350,
-    beat: false,
-    on: true,
-  }, {
-    label: '5',
-    scene: true,
-    color: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
-    color2: 'Kuuma pinkki',
-    brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 10,
-    speed: 350,
-    beat: false,
-    on: true,
-  }, {
-    label: '6',
-    scene: true,
-    color: 'Kuuma pinkki',
-    color2: 'Violetti',
-    brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 10,
-    speed: 350,
-    beat: false,
-    on: true,
-  }, {
-    label: '8',
+    label: '3 - Biisi: Uusi jäljitin',
     scene: true,
     color: 'Violetti',
-    color2: 'Jäänsininen',
+    color2: 'Violetti',
     brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 10,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  },
+  // ── Kohtaus 4 – Blackout ───────────────────────────
+  {
+    label: '4 - Blackout',
+    scene: true,
+    on: false,
+    speed: 0,
+  },
+  // ── Kohtaus 5 ──────────────────────────────────────
+  {
+    label: '5',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Violetti',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 350,
     beat: false,
     on: true,
   }, {
-    label: '8 - Auts v2',
+    label: '5 - Tv päällä',
+    scene: true,
+    color: 'Sinivioletti',
+    color2: 'Violetti',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '5 - Psykofyysisiä olentoja',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Kuuma pinkki',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '5 - Blackout',
+    scene: true,
+    on: false,
+    speed: 0,
+  },
+  // ── Kohtaus 6 ──────────────────────────────────────
+  {
+    label: '6',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Kuuma pinkki',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '6 - Olet parempi',
+    scene: true,
+    color: 'Kuuma pinkki',
+    color2: 'Tumma punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '6 - Olet tekonoverkalta',
+    scene: true,
+    color: 'Violetti',
+    color2: 'Tumma punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  },
+  // ── Kohtaus 7 – Blackout ───────────────────────────
+  {
+    label: '7 - Blackout',
+    scene: true,
+    on: false,
+    speed: 0,
+  },
+  // ── Kohtaus 8 ──────────────────────────────────────
+  {
+    label: '8',
+    scene: true,
+    color: 'Kuuma pinkki',
+    color2: 'Tumma punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '8 - Auts',
     scene: true,
     steps: [
-      {
-        color: 'Punainen',
-        color2: 'Punainen',
-        sykaehdys2: true,
-      }, {
-        delay: 1000,
-        triggerScene: '8b',
-      },
+      { color: 'Violetti', color2: 'Violetti', speed: 0, sykaehdys2: true },
+      { delay: 150, sykaehdys2: true },
+      { delay: 150, sykaehdys2: true },
+      { delay: 150, sykaehdys2: true },
+      { delay: 600, triggerScene: '8b' },
     ],
   }, {
     label: '8b',
     scene: true,
     color: 'Violetti',
-    color2: 'Jäänsininen',
+    color2: 'Tumma punainen',
     brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 10,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 350,
     beat: false,
     on: true,
   }, {
-    label: '8b - Ethän lähde pois',
-    scene: true,
-    steps: [
-      {
-        color: 'Punainen',
-        color2: 'Punainen',
-        sykaehdys2: true,
-      }, {
-        delay: 1000,
-        triggerScene: '8c',
-      },
-    ],
-  }, {
-    label: '8c',
+    label: '8 - Vaikutat tunteelliselta',
     scene: true,
     color: 'Kuuma pinkki',
-    color2: 'Jäänsininen',
+    color2: 'Tumma punainen',
     brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 10,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 350,
     beat: false,
     on: true,
   }, {
-    label: '8d - Biisi 7 jälkeen',
+    label: '8 - Biisi 7: Ethän lähde pois',
     scene: true,
     color: 'Violetti',
-    color2: 'Jäänsininen',
+    color2: 'Tumma punainen',
     brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 10,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 350,
     beat: false,
     on: true,
   }, {
-    label: '10',
-    scene: true,
-    color: 'Violetti',
-    color2: 'Jäänsininen',
-    brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 10,
-    speed: 350,
-    beat: false,
-    on: true,
-  }, {
-    label: '10 - Zob monologi',
+    label: '8 - Biisi 7: Lotan hattu',
     scene: true,
     color: 'Jäänsininen',
     color2: 'Violetti',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  },
+  // ── Kohtaus 9 – Blackout ───────────────────────────
+  {
+    label: '9 - Blackout',
+    scene: true,
+    on: false,
+    speed: 0,
+  },
+  // ── Kohtaus 10 ─────────────────────────────────────
+  {
+    label: '10',
+    scene: true,
+    color: 'Jäänsininen',
+    color2: 'Violetti',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '10 - Monologi',
+    scene: true,
+    color: 'Sinivioletti',
+    color2: 'Tumma punainen',
     brightness: NORMAALI,
-    vaihtelu: 20,
-    tempo: 32,
+    vaihtelu: 40,
+    tempo: 30,
     speed: 4500,
     beat: true,
     on: true,
   }, {
-    label: '10 - Ei',
+    label: '10 - Ei!',
     scene: true,
-    color: 'Violetti',
-    color2: 'Jäänsininen',
+    color: 'Jäänsininen',
+    color2: 'Sinivioletti',
     brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 8,
+    vaihtelu: 40,
+    tempo: 7,
     speed: 0,
     beat: false,
     on: true,
   }, {
-    label: '10 - Zob kanto',
+    label: '10 - Onko minulla sydän?',
+    scene: true,
+    color: 'Jäänsininen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '10 - Pudottaa lapion',
     scene: true,
     color: 'Jäänsininen',
     color2: 'Violetti',
     brightness: KIRKAS,
-    vaihtelu: 25,
-    tempo: 80,
-    speed: 120,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '10 - Biisi 9: Ei epäilystäkään',
+    scene: true,
+    color: 'Sinivioletti',
+    color2: 'Kuuma pinkki',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '10 - Biisi 9: Kukaan muu...',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 7,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '10 - Biisi 9: Rinnan ääni',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 45,
+    speed: 350,
     beat: true,
     on: true,
   }, {
-    label: '10 - Biisi 9 jälkeen',
+    label: '10 - Biisien jälkeen',
     scene: true,
-    color: 'Jäänsininen',
-    color2: 'Violetti',
+    color: 'Tumma punainen',
+    color2: 'Punainen',
     brightness: KIRKAS,
-    vaihtelu: 20,
-    tempo: 40,
+    vaihtelu: 40,
+    tempo: 30,
+    speed: 350,
+    beat: true,
+    on: true,
+  },
+  // ── Väliaika ───────────────────────────────────────
+  {
+    label: 'Väliaika',
+    scene: true,
+    beat: false,
+    vaihtelu: 0,
+    on: false,
     speed: 900,
-    beat: true,
-    on: true,
-  }, {
-    label: '11',
-    scene: true,
-    color: 'Jäänsininen',
-    color2: 'Violetti',
-    brightness: NORMAALI,
-    vaihtelu: 20,
-    tempo: 40,
-    speed: 350,
-    beat: true,
-    on: true,
-  }, {
-    label: '12',
-    scene: true,
-    color: 'Jäänsininen',
-    color2: 'Violetti',
-    brightness: NORMAALI,
-    vaihtelu: 20,
-    tempo: 40,
-    speed: 350,
-    beat: true,
-    on: true,
-  }, {
-    label: '12 - Sydän irrotetaan',
+  },
+  // ── Kohtaus 11 ─────────────────────────────────────
+  {
+    label: '11 - Alku',
     scene: true,
     on: false,
-    beat: false,
-    brightness: 0,
-    vaihtelu: 0,
-    tempo: 0,
     speed: 0,
-    color: 'Jäänsininen',
-    color2: 'Jäänsininen',
   }, {
-    label: '12 - Liitetään: Sykkivä sininen',
+    label: '11 - Zob lavalle',
     scene: true,
-    color: 'Jäänsininen',
-    color2: 'Violetti',
-    brightness: NORMAALI,
-    vaihtelu: 20,
-    tempo: 65,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 30,
+    speed: 350,
+    beat: true,
+    on: true,
+  },
+  // ── Kohtaus 12 ─────────────────────────────────────
+  {
+    label: '12',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 30,
     speed: 350,
     beat: true,
     on: true,
   }, {
-    label: '12 - Liitetään: Ss→Sp',
+    label: '12 - Sydän irti',
     scene: true,
-    steps: [
-      { color: 'Violetti',         color2: 'Kuuma pinkki',     speed: 350 },
-      { delay: 3500, color: 'Kuuma pinkki',    color2: 'Pehmeä punainen', speed: 350 }, // TODO!!! Old: 'Pehmeä punainen'
-      { delay: 3500, triggerScene: '12 - Liitetään: Sykkivä punainen' },
-    ],
+    beat: false,
+    on: false,
+    speed: 0,
   }, {
-    label: '12 - Liitetään: Sykkivä punainen',
+    label: '12 - Liitetään: Sykkivä',
     scene: true,
-    color: 'Pehmeä punainen', // TODO!!! Old: 'Pehmeä punainen'
-    color2: 'Tumma punainen',
-    brightness: NORMAALI,
-    vaihtelu: 20,
-    tempo: 75,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 30,
     speed: 350,
     beat: true,
     on: true,
   }, {
-    label: '12 - Liitetään: tehdas',
+    label: '12 - Liitetään: Vaihtelu 100%',
     scene: true,
-    steps: [
-      { on: false, beat: false, speed: 0 },
-      { delay: 200, color: 'Tumma punainen', color2: 'Tumma punainen', brightness: NORMAALI, vaihtelu: 0, tempo: 10, speed: 900 },
-      { delay: 200, on: true },
-    ],
-  }, {
-    label: '12 - Sydän irti tehtaasta',
-    scene: true,
-    color: 'Violetti',
-    color2: 'Violetti',
-    brightness: HIMMEA,
-    vaihtelu: 0,
-    tempo: 10,
+    color: 'Jäänsininen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 255,
+    tempo: 62,
     speed: 350,
     beat: false,
     on: true,
+  }, {
+    label: '12 - Älä lähde pois',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 255,
+    tempo: 62,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '12 - Sydän irroitetaan tehtaasta',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 30,
+    speed: 350,
+    beat: true,
+    on: true,
+  }, {
+    label: '12 - Sydän sammuu',
+    scene: true,
+    beat: false,
+    on: false,
+    speed: 900,
   }, {
     label: '12 - Zob herää',
     scene: true,
-    color: 'Jäänsininen',
-    color2: 'Violetti',
-    brightness: NORMAALI,
-    vaihtelu: 20,
-    tempo: 50,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 30,
     speed: 350,
     beat: true,
     on: true,
+  },
+  // ── Irrallinen cue: Tehdasasetus (holdLoop) ────────
+  {
+    label: 'Tehdasasetus',
+    holdLoop: true,
+    triggerScene: '3b',
+    steps: [
+      { color: 'Kylmä valkoinen', color2: 'Kylmä valkoinen', brightness: KIRKAS, speed: 0 },
+      { delay: 80, color: 'Amber',          color2: 'Amber',          speed: 0 },
+      { delay: 80, color: 'Kylmä valkoinen', color2: 'Kylmä valkoinen', speed: 0 },
+      { delay: 80, color: 'Smaragdi',       color2: 'Smaragdi',       speed: 0 },
+      { delay: 80, color: 'Kylmä valkoinen', color2: 'Kylmä valkoinen', speed: 0 },
+      { delay: 80, color: 'Jäänsininen',    color2: 'Jäänsininen',    speed: 0 },
+      { delay: 80, color: 'Kylmä valkoinen', color2: 'Kylmä valkoinen', speed: 0 },
+      { delay: 80, color: 'Oranssi',        color2: 'Oranssi',        speed: 0 },
+      { delay: 80 },
+    ],
   },
 ];
 
@@ -1395,13 +1530,53 @@ function buildCueButtons() {
       desc.textContent = cue.description;
       btn.appendChild(desc);
     }
-    btn.addEventListener('click', function() {
-      btn.classList.add('firing');
-      setTimeout(function() { btn.classList.remove('firing'); }, 130);
-      fireCue(cue);
-    });
+    if (cue.holdLoop) {
+      btn.title = 'Pidä pohjassa';
+      btn.addEventListener('mousedown', function() { holdLoopStart(cue, btn); });
+      btn.addEventListener('mouseup', holdLoopStop);
+      btn.addEventListener('mouseleave', holdLoopStop);
+      btn.addEventListener('touchstart', function(e) { e.preventDefault(); holdLoopStart(cue, btn); });
+      btn.addEventListener('touchend', holdLoopStop);
+      btn.addEventListener('touchcancel', holdLoopStop);
+    } else {
+      btn.addEventListener('click', function() {
+        btn.classList.add('firing');
+        setTimeout(function() { btn.classList.remove('firing'); }, 130);
+        fireCue(cue);
+      });
+    }
     row.appendChild(btn);
   });
+}
+
+// ── holdLoop ─────────────────────────────────────────
+var holdLoopState = { active: false, cue: null, btn: null };
+
+function holdLoopStart(cue, btn) {
+  if (holdLoopState.active) return;
+  holdLoopState.active = true;
+  holdLoopState.cue = cue;
+  holdLoopState.btn = btn || null;
+  if (holdLoopState.btn) holdLoopState.btn.classList.add('firing');
+  holdLoopTick();
+}
+
+function holdLoopTick() {
+  if (!holdLoopState.active) return;
+  fireCue(holdLoopState.cue).then(function() { holdLoopTick(); });
+}
+
+function holdLoopStop() {
+  if (!holdLoopState.active) return;
+  holdLoopState.active = false;
+  if (holdLoopState.btn) holdLoopState.btn.classList.remove('firing');
+  var cue = holdLoopState.cue;
+  holdLoopState.cue = null;
+  holdLoopState.btn = null;
+  if (cue && cue.triggerScene) {
+    var sceneIdx = SCENES.findIndex(function(s) { return s.label === cue.triggerScene; });
+    if (sceneIdx >= 0) fireSelectedScene(sceneIdx);
+  }
 }
 
 // ── Scene panel ──────────────────────────────────────
@@ -1526,8 +1701,9 @@ KEY_MAP[' ']         = document.getElementById('btn-valmistele');
 
 document.addEventListener('keyup', function(e) {
   kbdIndicator.classList.remove('active');
-  if (e.key === 'Shift') document.body.classList.remove('shift-held');
+  if (e.key === 'Shift') { document.body.classList.remove('shift-held'); if (holdLoopState.active) holdLoopStop(); }
   if (e.key.toLowerCase() === 'c') sydariRelease();
+  if (/^Digit[1-9]$/.test(e.code) && holdLoopState.active) holdLoopStop();
 });
 
 document.addEventListener('keydown', function(e) {
@@ -1540,9 +1716,14 @@ document.addEventListener('keydown', function(e) {
   // Shift+1–9 = scene cue presets (use e.code for layout-independence)
   if (e.shiftKey && /^Digit[1-9]$/.test(e.code)) {
     e.preventDefault();
-    var idx = parseInt(e.code.slice(5)) - 1;
-    var presetBtns = document.querySelectorAll('.preset-btn');
-    if (presetBtns[idx]) presetBtns[idx].click();
+    var shiftIdx = parseInt(e.code.slice(5)) - 1;
+    var effectCues = CUET.filter(function(c) { return !c.scene; });
+    var shiftBtns = document.querySelectorAll('.preset-btn');
+    if (shiftIdx < effectCues.length && effectCues[shiftIdx].holdLoop) {
+      if (!e.repeat) holdLoopStart(effectCues[shiftIdx], shiftBtns[shiftIdx] || null);
+    } else {
+      if (shiftBtns[shiftIdx]) shiftBtns[shiftIdx].click();
+    }
     return;
   }
 
