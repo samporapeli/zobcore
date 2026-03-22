@@ -510,7 +510,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.21.0';
+var CP_VERSION    = '1.22.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1690,7 +1690,7 @@ function tapTempo() {
   var intervals = [];
   for (var i = 1; i < tapTimes.length; i++) intervals.push(tapTimes[i] - tapTimes[i - 1]);
   var avg = intervals.reduce(function(a, b) { return a + b; }, 0) / intervals.length;
-  var bpm = Math.round(60000 / avg);
+  var bpm = Math.round((60000 / avg) * 0.97); // run 3% slow to ensure cycle reset lands before next flash
   bpm = Math.min(180, Math.max(6, bpm));
   state.tempo = bpm;
   document.getElementById('tempo-val').textContent = bpm;

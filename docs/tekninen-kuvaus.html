@@ -159,6 +159,10 @@ fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
 <pre>{ steps: [ { sykaehdys: true }, { delay: 500, triggerScene: 'Alku' } ] }</pre>
 <p><code>triggerScene</code> on kohtauksen <code>label</code>-kenttä merkkijonona. Jos kohtausta ei löydy, kenttä ohitetaan hiljaa.</p>
 
+<p>Kohtaukseen voi lisätä <code>isku</code>-kentän (merkkijono), joka kuvaa lavalla tapahtuvan iskun — repliikin, ääniefektin tai toiminnan — joka on cuen laukaiseva signaali:</p>
+<pre>{ label: '3', scene: true, isku: 'Zob: "Minäkin rakastan sinua."', ... }</pre>
+<p>Kohtauspaneeli näyttää isku-tekstin erillisessä lukualueessa. Jos valittu kohtaus on myös aktiivinen (juuri ajettu), näytetään <em>seuraavan</em> kohtauksen isku — operaattori näkee heti, mitä odottaa ennen seuraavaa ajoa. Jos iskua ei ole määritelty, näytetään kursiivilla "Ei iskua".</p>
+
 <h3>Cue-painikkeet ja pikanäppäimet</h3>
 <table>
   <tr><th>Painike</th><th>Näppäin</th><th>Toiminto</th></tr>
@@ -172,6 +176,10 @@ fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
   <tr><td>BLACKOUT</td><td><code>Backspace</code></td><td>Välitön sammutus, ohittaa kaiken</td></tr>
   <tr><td>VALMISTELE</td><td><code>Space</code></td><td>Synkronoi modifier-tila Arduinolle + pingaa kaikki solmut</td></tr>
 </table>
+
+<h3>Tap tempo</h3>
+<p>Nappi <strong>Tempo [-]</strong> (tai näppäin <code>-</code>) laskee tempon naputteluvälien keskiarvosta. Laskenta käyttää enintään 3 sekunnin ikkunaa — pidemmän tauon jälkeen sarja nollautuu. Samalla lähetetään <code>SYKE NOLLAA</code> -komento, joka nollaa Arduinon sykisyklin välittömästi.</p>
+<p>Laskettu BPM pienennetään 3 % ennen lähetystä. Tämä kompensoi naputtelun luonnollisen ennakoinnin ja verkon viiveen niin, että syklin nollaus ehtii saapua Arduinolle ennen seuraavan välähdyksen laukaisua. Näytetty BPM-arvo on jo tämä pienennetty arvo.</p>
 
 <h3>Modifier-pikanäppäimet</h3>
 <table>
@@ -545,7 +553,7 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 <table>
   <tr><th>Komponentti</th><th>Versio / malli</th></tr>
   <tr><td>server.js</td><td>1.4.0</td></tr>
-  <tr><td>control-panel.html</td><td>1.19.1</td></tr>
+  <tr><td>control-panel.html</td><td>1.22.0</td></tr>
   <tr><td>log-analyzer.html</td><td>1.4.0</td></tr>
   <tr><td>Node.js</td><td>18+ suositeltu</td></tr>
   <tr><td>ws (npm)</td><td>^8.19.0</td></tr>
