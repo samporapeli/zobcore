@@ -511,7 +511,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.23.32';
+var CP_VERSION    = '1.23.44';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -536,6 +536,9 @@ var COLORS = [
 var HIMMEA   = 110;
 var NORMAALI = 180;
 var KIRKAS   = 250;
+
+// Sydän irti kehikosta / Zobista / tehtaasta — valkoinen standby-pulssi
+var sydanStandby = { color: 'Kylmä valkoinen', color2: 'Kylmä valkoinen', brightness: NORMAALI, vaihtelu: 250, tempo: 18, speed: 350, beat: false, on: true };
 
 // ── Cuet ────────────────────────────────────────────
 // Fields set to null/undefined are left unchanged when the cue fires.
@@ -569,14 +572,7 @@ var CUET = [
     label: '1 - irti tehtaasta',
     isku: 'Sydän irtoaa kehikosta',
     scene: true,
-    color: 'Kylmä valkoinen',
-    color2: 'Kylmä valkoinen',
-    brightness: NORMAALI,
-    vaihtelu: 250,
-    tempo: 50,
-    speed: 350,
-    beat: false,
-    on: true,
+    ...sydanStandby,
   }, {
     label: '1b - Zob käynnistyy',
     isku: "Petri: käynnistys ajassa 3, 2, 1",
@@ -652,9 +648,9 @@ var CUET = [
     scene: true,
     steps: [
       { color: 'Jäänsininen', color2: 'Jäänsininen', brightness: KIRKAS, speed: 0, sykaehdys2: true },
-      { delay: 150, sykaehdys2: true },
-      { delay: 150, sykaehdys2: true },
-      { delay: 150, sykaehdys2: true },
+      { delay: 250, sykaehdys2: true },
+      { delay: 250, sykaehdys2: true },
+      { delay: 250, sykaehdys2: true },
       { triggerScene: '3b (HUOM! Cue 1 manuaalisesti)' },
     ],
   }, {
@@ -838,9 +834,9 @@ var CUET = [
     scene: true,
     steps: [
       { color: 'Violetti', color2: 'Violetti', brightness: KIRKAS, speed: 0, sykaehdys2: true },
-      { delay: 150, sykaehdys2: true },
-      { delay: 150, sykaehdys2: true },
-      { delay: 150, sykaehdys2: true },
+      { delay: 250, sykaehdys2: true },
+      { delay: 250, sykaehdys2: true },
+      { delay: 250, sykaehdys2: true },
       { triggerScene: '8b' },
     ],
   }, {
@@ -1055,31 +1051,22 @@ var CUET = [
     beat: true,
     on: true,
   }, {
-    label: '12 - Sydän irti',
+    label: '12 - Biisi 10: Sydän irti Zobista',
     scene: true,
-    color: 'Kylmä valkoinen',
-    color2: 'Kylmä valkoinen',
-    brightness: NORMAALI,
-    vaihtelu: 250,
-    tempo: 50,
-    speed: 350,
-    beat: false,
-    on: true,
+    ...sydanStandby,
   }, {
-    label: '12 - Liitetään: Sykkivä',
+    label: '12 - Biisi 10: Liitetään tehtaaseen',
+    isku: 'TODO',
     scene: true,
-    color: 'Tumma punainen',
-    color2: 'Punainen',
-    brightness: NORMAALI,
-    vaihtelu: 40,
-    tempo: 30,
-    speed: 350,
-    beat: true,
-    on: true,
+    steps: [
+      { color: 'Tumma punainen', color2: 'Punainen', brightness: NORMAALI, vaihtelu: 40, speed: 350, beat: true, tempo: 50, on: true },
+      { delay: 4500, speed: 0, on: false },
+      { triggerScene: '12 - Biisi 10: Tehtaassa' },
+    ],
   }, {
-    label: '12 - Liitetään: Vaihtelu 100%',
+    label: '12 - Biisi 10: Tehtaassa',
     scene: true,
-    color: 'Jäänsininen',
+    color: 'Punainen',
     color2: 'Punainen',
     brightness: KIRKAS,
     vaihtelu: 253,
@@ -1088,36 +1075,22 @@ var CUET = [
     beat: false,
     on: true,
   }, {
-    label: '12 - Älä lähde pois',
-    scene: true,
-    color: 'Tumma punainen',
-    color2: 'Punainen',
-    brightness: NORMAALI,
-    vaihtelu: 253,
-    tempo: 62,
-    speed: 350,
-    beat: false,
-    on: true,
-  }, {
     label: '12 - Sydän irrotetaan tehtaasta',
     scene: true,
-    color: 'Kylmä valkoinen',
-    color2: 'Kylmä valkoinen',
-    brightness: NORMAALI,
-    vaihtelu: 250,
-    tempo: 50,
-    speed: 350,
-    beat: false,
-    on: true,
-  }, {
-    label: '12 - Sydän sammuu',
-    scene: true,
-    beat: false,
-    brightness: NORMAALI,
-    on: false,
-    speed: 900,
+    ...sydanStandby,
   }, {
     label: '12 - Zob herää',
+    isku: 'TODO',
+    scene: true,
+    steps: [
+      { color: 'Amber',          color2: 'Amber',          brightness: KIRKAS, vaihtelu: 0, speed: 0, beat: false, on: true },
+      { delay: 250, color: 'Smaragdi',       color2: 'Smaragdi',       brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { delay: 250, color: 'Jäänsininen',    color2: 'Jäänsininen',    brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { delay: 250, color: 'Oranssi',        color2: 'Oranssi',        brightness: KIRKAS, vaihtelu: 0, speed: 0 },
+      { triggerScene: '12 - Zob on käynnissä' },
+    ],
+  }, {
+    label: '12 - Zob on käynnissä',
     scene: true,
     color: 'Tumma punainen',
     color2: 'Punainen',
