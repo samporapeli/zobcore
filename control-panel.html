@@ -511,7 +511,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.23.16';
+var CP_VERSION    = '1.23.24';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -569,8 +569,14 @@ var CUET = [
     label: '1 - irti tehtaasta',
     isku: 'Sydän irtoaa kehikosta',
     scene: true,
+    color: 'Kylmä valkoinen',
+    color2: 'Kylmä valkoinen',
+    brightness: KIRKAS,
+    vaihtelu: 250,
+    tempo: 50,
     speed: 350,
-    on: false,
+    beat: false,
+    on: true,
   }, {
     label: '1b - Zob käynnistyy',
     isku: "Petri: käynnistys ajassa 3, 2, 1",
@@ -589,10 +595,19 @@ var CUET = [
     color2: 'Sinivioletti',
     brightness: HIMMEA,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
+  }, {
+    label: '1 - Inhimillisyys',
+    isku: "Sydän pulsahtaa",
+    scene: true,
+    steps: [
+      { beat: true, tempo: 50 },
+      { delay: 4500, speed: 0, on: false },
+      { triggerScene: '1b' },
+    ],
   },
   // ── Kohtaus 2 – Blackout ───────────────────────────
   {
@@ -613,7 +628,7 @@ var CUET = [
     color2: 'Sinivioletti',
     brightness: HIMMEA,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -632,7 +647,7 @@ var CUET = [
     color2: 'Sinivioletti',
     brightness: HIMMEA,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -645,7 +660,7 @@ var CUET = [
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
-      { triggerScene: '3b' },
+      { triggerScene: '3b (HUOM! Cue 1 manuaalisesti)' },
     ],
   }, {
     label: '3b (HUOM! Cue 1 manuaalisesti)',
@@ -654,7 +669,7 @@ var CUET = [
     color2: 'Sinivioletti',
     brightness: HIMMEA,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 4500,
     beat: false,
     on: true,
@@ -666,7 +681,7 @@ var CUET = [
     color2: 'Violetti',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -690,7 +705,7 @@ var CUET = [
     color2: 'Violetti',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -702,7 +717,7 @@ var CUET = [
     color2: 'Violetti',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -714,7 +729,7 @@ var CUET = [
     color2: 'Kuuma pinkki',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -727,7 +742,7 @@ var CUET = [
     color2: 'Kuuma pinkki',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -739,7 +754,27 @@ var CUET = [
     color2: 'Tumma punainen',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
+    speed: 350,
+    beat: false,
+    on: true,
+  }, {
+    label: '6 - Olet parempi: sykähdys',
+    isku: "Sanna: Olet parempi (boldattu)",
+    scene: true,
+    steps: [
+      { beat: true, tempo: 50 },
+      { delay: 4500, speed: 0, on: false },
+      { triggerScene: '6b' },
+    ],
+  }, {
+    label: '6b',
+    scene: true,
+    color: 'Kuuma pinkki',
+    color2: 'Tumma punainen',
+    brightness: KIRKAS,
+    vaihtelu: 40,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -751,7 +786,7 @@ var CUET = [
     color2: 'Tumma punainen',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -784,7 +819,7 @@ var CUET = [
     color2: 'Tumma punainen',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -806,7 +841,7 @@ var CUET = [
     color2: 'Tumma punainen',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 4500,
     beat: false,
     on: true,
@@ -818,7 +853,7 @@ var CUET = [
     color2: 'Tumma punainen',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -830,7 +865,7 @@ var CUET = [
     color2: 'Tumma punainen',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -842,7 +877,7 @@ var CUET = [
     color2: 'Violetti',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -866,7 +901,7 @@ var CUET = [
     color2: 'Violetti',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -890,7 +925,7 @@ var CUET = [
     color2: 'Sinivioletti',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 0,
     beat: false,
     on: true,
@@ -902,7 +937,7 @@ var CUET = [
     color2: 'Punainen',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -914,7 +949,7 @@ var CUET = [
     color2: 'Violetti',
     brightness: KIRKAS,
     vaihtelu: 40,
-    tempo: 7,
+    tempo: 20,
     speed: 350,
     beat: false,
     on: true,
@@ -922,35 +957,35 @@ var CUET = [
     label: '10 - Biisi 9: Ei epäilystäkään',
     isku: "Zob: Ei epäilystäkään, et tunne mua vähääkään",
     scene: true,
-    color: 'Sinivioletti',
-    color2: 'Kuuma pinkki',
+    color: 'Punainen',
+    color2: 'Punainen',
     brightness: KIRKAS,
-    vaihtelu: 40,
-    tempo: 7,
+    vaihtelu: 0,
+    tempo: 20,
     speed: 350,
-    beat: false,
+    beat: true,
     on: true,
   }, {
     label: '10 - Biisi 9: Kukaan muu...',
     isku: "Zob: kukaan muu ei voi hallita minua",
     scene: true,
-    color: 'Tumma punainen',
+    color: 'Punainen',
     color2: 'Punainen',
     brightness: KIRKAS,
-    vaihtelu: 40,
-    tempo: 7,
+    vaihtelu: 0,
+    tempo: 20,
     speed: 900,
-    beat: false,
+    beat: true,
     on: true,
   }, {
     label: '10 - Biisi 9: Rinnan ääni',
     isku:"Zob (nostosta laskeutumisen jälkeen ensimmäinen laini): Niin vahvana soi rinnassa ääni",
     scene: true,
-    color: 'Tumma punainen',
+    color: 'Punainen',
     color2: 'Punainen',
     brightness: KIRKAS,
-    vaihtelu: 40,
-    tempo: 45,
+    vaihtelu: 0,
+    tempo: 30,
     speed: 350,
     beat: true,
     on: true,
@@ -1009,9 +1044,14 @@ var CUET = [
   }, {
     label: '12 - Sydän irti',
     scene: true,
+    color: 'Kylmä valkoinen',
+    color2: 'Kylmä valkoinen',
+    brightness: KIRKAS,
+    vaihtelu: 250,
+    tempo: 50,
+    speed: 350,
     beat: false,
-    on: false,
-    speed: 120,
+    on: true,
   }, {
     label: '12 - Liitetään: Sykkivä',
     scene: true,
@@ -1617,7 +1657,7 @@ function buildCueButtons() {
 }
 
 // ── holdLoop ─────────────────────────────────────────
-var holdLoopState = { active: false, cue: null, btn: null };
+var holdLoopState = { active: false, cue: null, btn: null, promise: Promise.resolve() };
 
 function holdLoopStart(cue, btn) {
   if (holdLoopState.active) return;
@@ -1630,7 +1670,7 @@ function holdLoopStart(cue, btn) {
 
 function holdLoopTick() {
   if (!holdLoopState.active) return;
-  fireCue(holdLoopState.cue).then(function() { holdLoopTick(); });
+  holdLoopState.promise = fireCue(holdLoopState.cue).then(function() { holdLoopTick(); });
 }
 
 function holdLoopStop() {
@@ -1640,9 +1680,13 @@ function holdLoopStop() {
   var cue = holdLoopState.cue;
   holdLoopState.cue = null;
   holdLoopState.btn = null;
+  var p = holdLoopState.promise;
+  holdLoopState.promise = Promise.resolve();
   if (cue && cue.triggerScene) {
-    var sceneIdx = SCENES.findIndex(function(s) { return s.label === cue.triggerScene; });
-    if (sceneIdx >= 0) fireSelectedScene(sceneIdx);
+    p.then(function() {
+      var sceneIdx = SCENES.findIndex(function(s) { return s.label === cue.triggerScene; });
+      if (sceneIdx >= 0) fireSelectedScene(sceneIdx);
+    });
   }
 }
 
