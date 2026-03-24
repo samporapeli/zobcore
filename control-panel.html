@@ -511,7 +511,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.23.31';
+var CP_VERSION    = '1.23.32';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -609,6 +609,7 @@ var CUET = [
     isku: "Kohtaus päättyy",
     beat: false,
     vaihtelu: 0,
+    brightness: NORMAALI,
     on: false,
     speed: 120,
   },
@@ -630,6 +631,7 @@ var CUET = [
     scene: true,
     isku: "Zob luhistuu",
     beat: false,
+    brightness: HIMMEA,
     on: false,
     speed: 350,
   }, {
@@ -649,7 +651,7 @@ var CUET = [
     isku: "Zob: Auts!",
     scene: true,
     steps: [
-      { color: 'Jäänsininen', color2: 'Jäänsininen', speed: 0, sykaehdys2: true },
+      { color: 'Jäänsininen', color2: 'Jäänsininen', brightness: KIRKAS, speed: 0, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
@@ -686,6 +688,7 @@ var CUET = [
     scene: true,
     beat: false,
     vaihtelu: 0,
+    brightness: NORMAALI,
     on: false,
     speed: 120,
   },
@@ -767,7 +770,7 @@ var CUET = [
     isku: "Sanna: Olet parempi (boldattu)",
     scene: true,
     steps: [
-      { beat: true, tempo: 50 },
+      { beat: true, tempo: 50, brightness: NORMAALI },
       { delay: 4500, speed: 0, on: false },
       { triggerScene: '6c' },
     ],
@@ -802,6 +805,7 @@ var CUET = [
     scene: true,
     beat: false,
     vaihtelu: 0,
+    brightness: NORMAALI,
     on: false,
     speed: 120,
   },
@@ -811,6 +815,7 @@ var CUET = [
     scene: true,
     beat: false,
     vaihtelu: 0,
+    brightness: NORMAALI,
     on: false,
     speed: 900,
   },
@@ -832,7 +837,7 @@ var CUET = [
     isku: "Zob: Auts!",
     scene: true,
     steps: [
-      { color: 'Violetti', color2: 'Violetti', speed: 0, sykaehdys2: true },
+      { color: 'Violetti', color2: 'Violetti', brightness: KIRKAS, speed: 0, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
       { delay: 150, sykaehdys2: true },
@@ -893,6 +898,7 @@ var CUET = [
     scene: true,
     beat: false,
     vaihtelu: 0,
+    brightness: NORMAALI,
     on: false,
     speed: 120,
   },
@@ -1010,6 +1016,7 @@ var CUET = [
     scene: true,
     beat: false,
     vaihtelu: 0,
+    brightness: NORMAALI,
     on: false,
     speed: 120,
   },
@@ -1019,6 +1026,7 @@ var CUET = [
     isku: "Lotta: missä piilottelet sitä rakkinetta",
     scene: true,
     beat: true,
+    brightness: NORMAALI,
     on: false,
     speed: 120,
   }, {
@@ -1105,6 +1113,7 @@ var CUET = [
     label: '12 - Sydän sammuu',
     scene: true,
     beat: false,
+    brightness: NORMAALI,
     on: false,
     speed: 900,
   }, {
@@ -1124,6 +1133,7 @@ var CUET = [
     label: 'Loppu - Blackout',
     scene: true,
     beat: false,
+    brightness: NORMAALI,
     on: false,
     speed: 120,
   },
