@@ -511,7 +511,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.23.44';
+var CP_VERSION    = '1.23.48';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -534,7 +534,7 @@ var COLORS = [
 
 // ── Brightness constants ────────────────────────────
 var HIMMEA   = 110;
-var NORMAALI = 180;
+var NORMAALI = 128;
 var KIRKAS   = 250;
 
 // Sydän irti kehikosta / Zobista / tehtaasta — valkoinen standby-pulssi
@@ -594,7 +594,7 @@ var CUET = [
     brightness: HIMMEA,
     vaihtelu: 40,
     tempo: 20,
-    speed: 350,
+    speed: 900,
     beat: false,
     on: true,
   },
@@ -766,9 +766,9 @@ var CUET = [
     isku: "Sanna: Olet parempi (boldattu)",
     scene: true,
     steps: [
-      { beat: true, tempo: 50, brightness: NORMAALI },
-      { delay: 4500, speed: 0, on: false },
-      { triggerScene: '6c' },
+      { color: 'Violetti', color2: 'Kuuma pinkki', vaihtelu: 40, speed: 0, beat: true, tempo: 50, brightness: NORMAALI },
+      { delay: 4500, beat: false, speed: 0, on: false },
+      { delay: 200, triggerScene: '6c' },
     ],
   }, {
     label: '6c',
