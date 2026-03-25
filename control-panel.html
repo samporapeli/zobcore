@@ -511,7 +511,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.23.48';
+var CP_VERSION    = '1.23.49';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1075,7 +1075,18 @@ var CUET = [
     beat: false,
     on: true,
   }, {
-    label: '12 - Sydän irrotetaan tehtaasta',
+    label: '12 - Biisi 10: Zob ottaa sydämen tehtaasta',
+    scene: true,
+    color: 'Tumma punainen',
+    color2: 'Punainen',
+    brightness: NORMAALI,
+    vaihtelu: 40,
+    tempo: 30,
+    speed: 350,
+    beat: true,
+    on: true,
+  }, {
+    label: '12 - Biisi 10: Sanna kävelee eteen',
     scene: true,
     ...sydanStandby,
   }, {
