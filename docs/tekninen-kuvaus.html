@@ -59,7 +59,7 @@ th { background: var(--dim); text-align: left; padding: 8px 12px; font-size: 11p
 td { padding: 8px 12px; border: 1px solid var(--border); vertical-align: top; }
 td code { background: var(--dim); }
 tr:nth-child(even) td { background: var(--surface); }
-.flow { background: var(--surface); color: var(--text); font-family: var(--mono); font-size: 13px; padding: 20px 24px; border-radius: 4px; border: 1px solid var(--border); margin: 12px 0 20px 0; line-height: 2; }
+.flow { background: var(--surface); color: var(--text); font-family: var(--mono); font-size: 13px; padding: 20px 24px; border-radius: 4px; border: 1px solid var(--border); margin: 12px 0 20px 0; line-height: 2; white-space: pre; overflow-x: auto; }
 .flow .node  { color: #80a8ff; font-weight: bold; }
 .flow .arrow { color: var(--muted); }
 .flow .proto { color: #80d0a0; font-size: 11px; }
@@ -92,17 +92,17 @@ neljän kerroksen läpi: selain → Serveri → ESP8266 → Arduino.
 Kaikki kerrokset käyttävät samaa tekstipohjaista komentoprotokollaa.</p>
 
 <div class="flow">
-<span class="node">Selain</span>            <span class="arrow">  (control-panel.html @ localhost:3000)</span>
+<span class="node">Selain</span>
   <span class="arrow">↕</span> <span class="proto">WebSocket  ws://localhost:3000</span>
-<span class="node">Serveri</span>   <span class="arrow">  (server.js)</span>
+<span class="node">Serveri</span>
   <span class="arrow">↕</span> <span class="proto">TCP socket  192.168.4.1:9000</span>
-<span class="node">ESP8266 (ESP-01)</span>  <span class="arrow">  (zobcore-esp/zobcore-esp.ino, WiFi AP)</span>
+<span class="node">ESP8266 (ESP-01)</span>
   <span class="arrow">↕</span> <span class="proto">Serial UART 115200 baud  +  SparkFun Logic Level Converter</span>
-<span class="node">Arduino Micro</span>     <span class="arrow">  (zobcore-arduino/zobcore-arduino.ino)</span>
+<span class="node">Arduino Micro</span>
   <span class="arrow">↕</span> <span class="proto">PWM analogWrite (pins 3, 5, 6)</span>
-<span class="node">SparkFun PicoBuck</span> <span class="arrow">  (LED driver, constant current)</span>
+<span class="node">SparkFun PicoBuck</span>
   <span class="arrow">↓</span>
-<span class="node">RGB LEDit</span>         <span class="arrow">  (max 3 kpl)</span>
+<span class="node">RGB LEDit</span>
 </div>
 
 <p>Järjestelmä on <strong>fire-and-forget</strong> — ohjauspaneeli lähettää komentoja eikä lue
@@ -140,7 +140,7 @@ fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
 <h3>Kohtaukset (scene cues)</h3>
 <p>Kohtaus (<em>scene</em>) on erityinen cue, joka määrittelee näytöskohtauksen perustilan — värin, kirkkauden, tempon jne. Kohtaukset näytetään erillisessä vasemmanpuoleisessa paneelissa ("Kohtaukset"), eivätkä ne näy tavallisten cue-painikkeiden joukossa.</p>
 
-<p>Operaattori voi <strong>valita</strong> seuraavan kohtauksen etukäteen (<code>,</code>/<code>.</code> tai klikkaamalla) ja <strong>ajaa</strong> sen (<code>Enter</code> tai AJA-nappi) haluamallaan hetkellä. Valinta ja aktivointi ovat toisistaan riippumattomia — voi valita seuraavan kohtauksen jo kohtauksen vaihtuessa.</p>
+<p>Operaattori voi <strong>valita</strong> seuraavan kohtauksen etukäteen (<code>,</code>/<code>.</code> tai klikkaamalla) ja <strong>ajaa</strong> sen (<code>Enter</code> tai AJA-nappi) haluamallaan hetkellä. Valinta ja aktivointi ovat toisistaan riippumattomia — voi valita seuraavan kohtauksen jo edellisen kohtauksen aikana ja aktivoida vasta kun kohtaus vaihtuu.</p>
 
 <table>
   <tr><th>Toiminto</th><th>Näppäin</th><th>Nappi</th></tr>
@@ -178,8 +178,10 @@ fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
 </table>
 
 <h3>Tap tempo</h3>
-<p>Nappi <strong>Tempo [-]</strong> (tai näppäin <code>-</code>) laskee tempon naputteluvälien keskiarvosta. Laskenta käyttää enintään 3 sekunnin ikkunaa — pidemmän tauon jälkeen sarja nollautuu. Samalla lähetetään <code>SYKE NOLLAA</code> -komento, joka nollaa Arduinon sykisyklin välittömästi.</p>
-<p>Laskettu BPM pienennetään 3 % ennen lähetystä. Tämä kompensoi naputtelun luonnollisen ennakoinnin ja verkon viiveen niin, että syklin nollaus ehtii saapua Arduinolle ennen seuraavan välähdyksen laukaisua. Näytetty BPM-arvo on jo tämä pienennetty arvo.</p>
+<p>Nappi <strong>Tempo [-]</strong> (tai näppäin <code>-</code>) laskee tempon naputteluvälien keskiarvosta. Laskenta käyttää enintään 3 sekunnin ikkunaa — pidemmän tauon jälkeen sarja nollautuu. Samalla lähetetään <code>SYKE NOLLAA</code> -komento, joka nollaa Arduinon sykesyklin välittömästi.</p>
+<p>Laskettu BPM pienennetään hieman ennen lähetystä. Tämä kompensoi naputtelun luonnollisen ennakoinnin ja verkon viiveen niin, että syklin nollaus ehtii saapua Arduinolle ennen seuraavan välähdyksen laukaisua. Näytetty BPM-arvo on jo tämä pienennetty arvo.</p>
+
+<p>Tämä mahdollistaa tap tempon jatkuvan käytön, kun halutaan, että rytmi menee tarkasti musiikin tahdissa. Pienennyksen määrää voi muuttaa hallintapaneelissa, oletusarvo on 1,5 %.</p>
 
 <h3>Modifier-pikanäppäimet</h3>
 <table>
@@ -198,10 +200,10 @@ fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
 <table>
   <tr><th>#</th><th>Nimi</th><th>Näppäin (pää/toinen)</th><th>R</th><th>G</th><th>B</th><th>Esikatselu</th></tr>
   <tr><td>1</td><td>Tumma punainen</td><td><code>Q</code> / <code>A</code></td><td>150</td><td>10</td><td>5</td><td><span class="swatch-sm" style="background:rgb(150,10,5)"></span></td></tr>
-  <tr><td>2</td><td>Pehmeä punainen</td><td><code>W</code> / <code>S</code></td><td>220</td><td>50</td><td>40</td><td><span class="swatch-sm" style="background:rgb(220,50,40)"></span></td></tr>
-  <tr><td>3</td><td>Punainen</td><td><code>E</code> / <code>D</code></td><td>255</td><td>20</td><td>15</td><td><span class="swatch-sm" style="background:rgb(255,20,15)"></span></td></tr>
-  <tr><td>4</td><td>Kuuma pinkki</td><td><code>R</code> / <code>F</code></td><td>255</td><td>15</td><td>130</td><td><span class="swatch-sm" style="background:rgb(255,15,130)"></span></td></tr>
-  <tr><td>5</td><td>Violetti</td><td><code>T</code> / <code>G</code></td><td>130</td><td>15</td><td>255</td><td><span class="swatch-sm" style="background:rgb(130,15,255)"></span></td></tr>
+  <tr><td>2</td><td>Punainen</td><td><code>W</code> / <code>S</code></td><td>255</td><td>20</td><td>15</td><td><span class="swatch-sm" style="background:rgb(255,20,15)"></span></td></tr>
+  <tr><td>3</td><td>Kuuma pinkki</td><td><code>E</code> / <code>D</code></td><td>255</td><td>15</td><td>130</td><td><span class="swatch-sm" style="background:rgb(255,15,130)"></span></td></tr>
+  <tr><td>4</td><td>Violetti</td><td><code>R</code> / <code>F</code></td><td>200</td><td>15</td><td>255</td><td><span class="swatch-sm" style="background:rgb(200,15,255)"></span></td></tr>
+  <tr><td>5</td><td>Sinivioletti</td><td><code>T</code> / <code>G</code></td><td>130</td><td>60</td><td>255</td><td><span class="swatch-sm" style="background:rgb(130,60,255)"></span></td></tr>
   <tr><td>6</td><td>Jäänsininen</td><td><code>Y</code> / <code>H</code></td><td>15</td><td>80</td><td>255</td><td><span class="swatch-sm" style="background:rgb(15,80,255)"></span></td></tr>
   <tr><td>7</td><td>Kylmä valkoinen</td><td><code>U</code> / <code>J</code></td><td>200</td><td>220</td><td>255</td><td><span class="swatch-sm" style="background:rgb(200,220,255)"></span></td></tr>
   <tr><td>8</td><td>Oranssi</td><td><code>I</code> / <code>K</code></td><td>255</td><td>110</td><td>15</td><td><span class="swatch-sm" style="background:rgb(255,110,15)"></span></td></tr>
@@ -223,11 +225,13 @@ fokusindikaattorin vahvistukseksi ilman, että komento lähtee.</p>
   <tr><td><code>VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt; [&lt;ms&gt;]</code></td><td>Aseta toisioväri. Jos <code>ms</code> annettu ja sydän on staattisessa tilassa, häivyttää väriin. Jos sama kuin pääväri, yksivärinen syke.</td></tr>
   <tr><td><code>VAERI2 POIS</code></td><td>Poista toisioväri.</td></tr>
   <tr><td><code>KIRKKAUS &lt;0–255&gt;</code></td><td>Aseta kirkkaus (gamma-korjattu)</td></tr>
+  <tr><td><code>VAIHTELU &lt;0–255&gt;</code></td><td>Aseta vaihtelu-intensiteetti. Värähtelee päävärin ja toisiovärin välillä sykkeen tahdissa (puolikkaalla tempolla). 0 = pois.</td></tr>
   <tr><td><code>TEMPO &lt;bpm&gt;</code></td><td>Aseta syketaajuus lyöntiä per minuutti (20–180)</td></tr>
   <tr><td><code>SYKE PAEAELLE</code></td><td>Aktivoi syketila. Jos sydän on päällä, alkaa heti; jos pois, aktivoituu kun sydän sytytetään.</td></tr>
   <tr><td><code>SYKE POIS</code></td><td>Poistaa syketilan käytöstä pehmeästi — loppuu kuluvan syklin jälkeen.</td></tr>
   <tr><td><code>SYKAEHDYS &lt;ms&gt;</code></td><td>Yksittäinen sykähdys. Jos OFF: välähtää väriin ja takaisin. Jos ON: välähtää mustaan ja takaisin.</td></tr>
   <tr><td><code>SYKAEHDYS2</code></td><td>Yksittäinen lub-dub-sykähdys, tempo-ajoitettu. Käynnistyy alusta jos jo käynnissä.</td></tr>
+  <tr><td><code>SYKE NOLLAA</code></td><td>Nollaa sykesyklin välittömästi — seuraava lub alkaa heti. Lähetetään tap tempon yhteydessä.</td></tr>
   <tr><td><code>SYDAERI PAEAELLE</code></td><td>Käynnistää sydänkohtausefektin — nopea satunnainen värivärinä, jatkuu kunnes pysäytetään.</td></tr>
   <tr><td><code>SYDAERI POIS</code></td><td>Pysäyttää sydänkohtausefektin.</td></tr>
 </table>
@@ -303,18 +307,20 @@ riippumatta siitä mitä Arduino teki aiemmin, koska sydämeen ei enää saada y
 
 <p>Tilapalkki näyttää myös RTT-lukemat: viimeisin arduino-viive millisekunteina sekä
 rullaavat keskiarvot aikaikkunoittain (15 s / 60 s / 10 min / 1 h) ja pudotettujen
-pong-viestien lukumäärä (<code>drops</code>).</p>
+pong-viestien lukumäärä (<code>drops</code>). RTT-näyttö voidaan piilottaa valintaruudulla.</p>
 
 <h2>Sydämen syke-animaatio</h2>
 
 <p>Syke imitoi oikeaa sydämenlyöntiä: <strong>lub-dub</strong>, kaksi nopeaa pulssia per sykli.</p>
 
+<p>Lub- ja dub-vaiheiden kestot ovat <strong>kiinteitä millisekunteja</strong> — eivät prosentteja syklistä. Ainoastaan loppuhiljaisuus venyy tempon mukaan. Jos tempo on niin nopea että 320 ms ei mahdu sykliin, kaikki vaiheet skaalataan suhteellisesti.</p>
+
 <table>
-  <tr><th>Vaihe</th><th>Osuus syklistä</th><th>Väri</th><th>Kirkkaus</th></tr>
-  <tr><td>Lub (1. isku)</td><td>0–15 %</td><td>Toisioväri (tai pääväri)</td><td>70 % huippu, pehmeä</td></tr>
-  <tr><td>Tauko</td><td>15–20 %</td><td>—</td><td>0</td></tr>
-  <tr><td>Dub (2. isku)</td><td>20–45 %</td><td>Pääväri</td><td>100 % huippu, terävä</td></tr>
-  <tr><td>Hiljaisuus</td><td>45–100 %</td><td>—</td><td>0</td></tr>
+  <tr><th>Vaihe</th><th>Kesto</th><th>Väri</th><th>Kirkkaus</th></tr>
+  <tr><td>Lub (1. isku)</td><td>100 ms</td><td>Toisioväri (tai pääväri)</td><td>70 % huippu, pehmeä</td></tr>
+  <tr><td>Tauko</td><td>40 ms</td><td>—</td><td>0</td></tr>
+  <tr><td>Dub (2. isku)</td><td>180 ms</td><td>Pääväri</td><td>100 % huippu, terävä</td></tr>
+  <tr><td>Hiljaisuus</td><td>beatInterval − 320 ms</td><td>—</td><td>0</td></tr>
 </table>
 
 <p>Kirkkaussiirtymät käyttävät gamma-korjausta ja pehmennettyä käyrää — ei koskaan lineaarista.</p>
@@ -326,18 +332,21 @@ pong-viestien lukumäärä (<code>drops</code>).</p>
 
 <p>VALMISTELE lähettää komennot järjestyksessä:</p>
 <pre>PING ARDUINO &lt;ts1&gt;       <span class="comment"># ping ennen — varmistaa yhteyden ja mittaa RTT</span>
+<span class="comment"># 80 ms viive — sitten lähetys:</span>
 KIRKKAUS &lt;arvo&gt;
 TEMPO &lt;bpm&gt;
+VAIHTELU &lt;arvo&gt;
 VAERI &lt;r&gt;,&lt;g&gt;,&lt;b&gt; 0
-VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;  <span class="comment"># tai VAERI2 POIS</span>
+VAERI2 &lt;r&gt;,&lt;g&gt;,&lt;b&gt;
+SYKE PAEAELLE / SYKE POIS  <span class="comment"># tilan mukaan</span>
+PAEAELLE &lt;ms&gt; / POIS &lt;ms&gt;  <span class="comment"># digitaalisen kaksosen tilan mukaan</span>
 PING ARDUINO &lt;ts2&gt;       <span class="comment"># ping jälkeen — toimii implisiittisenä kuittauksena</span></pre>
 
 <div class="note">
-  <strong>Milloin valmistella:</strong> Heti kun Arduino näkyy ✅ ohjausnäkymässä —
-  eli heti käynnistyksen jälkeen. VALMISTELE lähettää koko tilan Arduinolle mukaan lukien
-  PAEAELLE tai POIS ohjausnäkymän tilan mukaisesti: jos digitaalinen kaksonen on päällä,
-  VALMISTELE myös sytyttää LEDit. Aja uudelleen aina jos olet muuttanut väriä,
-  kirkkautta tai tempoa ennen kohtausta.
+  <strong>Milloin valmistella:</strong> Heti käynnistyksen jälkeen kun Arduino näkyy ✅,
+  sekä yhteyden katkeamisen jälkeen — Arduino ei muista tilaansa uudelleenkäynnistyksen yli.
+  Jos seuraava toimenpide on scenen ajo, VALMISTELE on tarpeeton: scene lähettää
+  saman tilapaketin osana omaa suoritustaan.
 </div>
 
 <h2>Virransyöttö</h2>
@@ -395,6 +404,10 @@ V_bat = V_A0 / 0.359</pre>
 <p>ADC-viitearvo on 5V (10-bittiä, 0–1023). Kun paristo on täynnä (9V), jännitteenjaon
 ulostulo on noin 3.2V — hyvin ADC-alueen sisällä.</p>
 
+<div class="warn">
+  <strong>Mittausartefakti pariston lopussa:</strong> Kun pariston jännite laskee niin alas että Arduinon sisäinen 5V-regulaattori alkaa pettää, myös ADC:n viitejännite laskee. Koska mittaus on suhteellinen (A0-jännite / viitejännite), luettu arvo voi <em>nousta</em> juuri ennen sammumista, vaikka todellinen paristojännite laskee. Äkillinen lukeman nousu virran loppuvaiheessa ei siis kerro todellisesta jännitteestä — se on merkki siitä että regulaattori on jo romahtamassa.
+</div>
+
 <h3>ESP-jännitteen mittaus (A1)</h3>
 <p>LD1117V33:n ulostulo (~3.3V) on suoraan Arduinon ADC-alueella — ei tarvitse jakajaa.
 Arvo raportoidaan sellaisenaan; poikkeuksellinen lukema (esim. &gt;3.5V) voi kertoa
@@ -413,6 +426,14 @@ kytkentäviasta.</p>
 LLC muuntaa jännitteen TX-linjalla (5V → 3.3V) ettei ESP vahingoitu.
 RX-suunta (3.3V → 5V) toimii ilman muunnostakin, mutta LLC kannattaa
 laittaa molemmille kanaville selkeyden ja turvallisuuden vuoksi.</p>
+
+<div class="note">
+  <strong>Varaversio ilman LLC:tä:</strong> Varasydämessä jännitteenmuunnos on toteutettu
+  yksinkertaisemmin: Arduino TX1 -linjalle on laitettu 1 kΩ sarjavastus ESP:n RX-pinnin eteen.
+  Vastus muodostaa jännitteenjaon ESP:n sisäisen pull-upin kanssa ja laskee jännitteen
+  riittävän lähelle 3.3V:ta käytännössä toimimaan. Varasydämessä on myös vain yksi LED
+  pääversion kahden sijaan.
+</div>
 
 <table class="wiring-table">
   <tr><th>LLC-pinni</th><th>Kytketään</th><th>Kuvaus</th></tr>
@@ -506,40 +527,6 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 └── zobcore-esp/
     └── zobcore-esp.ino       <span class="comment"># ESP8266-sketch</span></pre>
 
-<h2>Vianmääritys</h2>
-
-<h3>Selain näyttää "EI YHTEYTTÄ"</h3>
-<ol>
-  <li>Tarkista että laptop on yhdistettynä WiFi-verkkoon <code>{{WIFI_SSID}}</code></li>
-  <li>Tarkista että <code>npm start</code> pyörii terminaalissa</li>
-  <li>Tarkista terminaalilogi — näkyykö "Connected to ESP"?</li>
-  <li>Jos serveri ei saa TCP-yhteyttä: varmista ESP:n virransyöttö (VCC ja CH_PD)</li>
-</ol>
-
-<h3>SERVER ✅ mutta ESP ❌</h3>
-<ol>
-  <li>ESP ei vastaa TCP:hen — tarkista WiFi-yhteys ja ESP:n virta</li>
-  <li>Kokeile pingata: <code>ping 192.168.4.1</code> terminaalissa</li>
-  <li>ESP saattaa olla jumissa — katkaise ja palauta virta</li>
-</ol>
-
-<h3>ESP ✅ mutta ARDUINO ❌</h3>
-<ol>
-  <li>Tarkista pariston jännite (<code>JAENNITE BAT</code> tilapalkissa tai lokissa) — jos jännite on matala (~7V tai alle), Arduinon sisäinen regulaattori voi pudota liian lähelle 5V:tä. ESP:n regulaattori (LD1117V33) vaatii pienemmän dropout-jännitteen ja toimii vielä kun Arduino jo kaatuu.</li>
-  <li>Tarkista TX/RX-johdot LLC:n kautta (TX→RX, RX→TX, ristiin)</li>
-  <li>Tarkista LLC:n HV/LV-jännitteet (5V ja 3.3V)</li>
-  <li>Tarkista yhteinen GND kaikkien komponenttien välillä</li>
-  <li>Varmista baudinopeudet: ESP <code>Serial.begin(115200)</code> = Arduino <code>Serial1.begin(115200)</code></li>
-</ol>
-
-<h3>LEDit eivät toimi</h3>
-<ol>
-  <li>Tarkista PicoBuck VIN+ (9V) ja GND</li>
-  <li>Tarkista PWM-johtojen kytkentä (Arduino pinnit 3, 5, 6 → PicoBuck PWM1/2/3)</li>
-  <li>Avaa Arduino IDE:n sarjamonitori (9600 baud) — näkyykö <code>CMD: PAEAELLE ...</code> kun painat PÄÄLLE?</li>
-  <li>Tarkista PicoBuck virta-asetus (trim-potentiometri tai resistori)</li>
-</ol>
-
 
 <h2>Sarjanopeudet</h2>
 <table>
@@ -553,13 +540,13 @@ PicoBuck hyväksyy sen suoraan — LLC:tä ei tarvita tähän suuntaan.</p>
 <table>
   <tr><th>Komponentti</th><th>Versio / malli</th></tr>
   <tr><td>server.js</td><td>1.4.0</td></tr>
-  <tr><td>control-panel.html</td><td>1.22.0</td></tr>
+  <tr><td>control-panel.html</td><td>1.24.0</td></tr>
   <tr><td>log-analyzer.html</td><td>1.4.0</td></tr>
   <tr><td>Node.js</td><td>18+ suositeltu</td></tr>
   <tr><td>ws (npm)</td><td>^8.19.0</td></tr>
   <tr><td>Arduino IDE</td><td>2.x</td></tr>
   <tr><td>ESP8266 Arduino core</td><td>3.x</td></tr>
-  <tr><td>LED-ajuri</td><td>SparkFun PicoBuck (DEV-13705)</td></tr>
+  <tr><td>LED-ajuri</td><td>SparkFun PicoBuck</td></tr>
   <tr><td>Logiikkamuunnin</td><td>SparkFun Logic Level Converter (BOB-12009)</td></tr>
 </table>
 
