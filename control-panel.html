@@ -188,6 +188,39 @@ input[type=range]::-moz-range-thumb {
   width: 3px; height: 36px;
   background: transparent; border: none; border-radius: 0; cursor: ew-resize;
 }
+/* Checkboxes */
+input[type=checkbox] {
+  appearance: none; -webkit-appearance: none;
+  width: 11px; height: 11px; flex-shrink: 0;
+  border: 1px solid var(--dim); border-radius: 2px;
+  background: var(--surface); cursor: pointer;
+  position: relative; vertical-align: middle;
+  transition: border-color 0.1s, background 0.1s;
+}
+input[type=checkbox]:hover { border-color: var(--muted); }
+input[type=checkbox]:checked {
+  background: var(--accent2); border-color: var(--accent2);
+}
+input[type=checkbox]:checked::after {
+  content: ''; position: absolute;
+  left: 2px; top: -1px; width: 4px; height: 7px;
+  border: 1.5px solid #000; border-top: none; border-left: none;
+  transform: rotate(45deg);
+}
+/* Number inputs */
+input[type=number] {
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text); border-radius: 2px;
+  padding: 1px 3px; font-family: var(--mono); font-size: 11px;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none; appearance: none;
+  background: var(--dim); opacity: 1;
+  width: 12px; cursor: pointer;
+  background-image: linear-gradient(var(--dim), var(--dim));
+}
+input[type=number] { -moz-appearance: textfield; }
 /* Color palettes stacked rows */
 .palettes-section { display: flex; flex-direction: column; gap: 9px; }
 .palette-row { display: flex; align-items: center; gap: 8px; }
@@ -423,7 +456,7 @@ input[type=range]::-moz-range-thumb {
       </div>
       <input type="range" id="tempo-slider" min="6" max="180" value="50" step="1" style="width:100%">
       <span style="color:var(--muted);font-size:8px;white-space:nowrap">[← →]</span>
-      <label style="grid-column:1/-1;display:flex;align-items:center;gap:4px;color:var(--muted);font-size:9px"><input id="tap-slow-pct" type="number" min="0" max="20" step="0.5" value="1.5" style="width:36px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:9px;padding:1px 3px;border-radius:2px;text-align:right">% hidastus (tap)</label>
+      <label style="grid-column:1/-1;display:flex;align-items:center;gap:4px;color:var(--muted);font-size:9px"><input id="tap-slow-pct" type="number" min="0" max="20" step="0.5" value="1.5" style="width:36px;color:var(--muted);font-size:9px;text-align:right">% hidastus (tap)</label>
     </div>
 
     <div>
@@ -451,7 +484,12 @@ input[type=range]::-moz-range-thumb {
   <!-- RIGHT -->
   <div class="status">
     <div>
-      <div class="section-label">Järjestelmä</div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px">
+        <div class="section-label" style="margin-bottom:0">Järjestelmä</div>
+        <label style="font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;user-select:none">
+          <input type="checkbox" id="rtt-toggle" checked style="margin-right:2px">RTT
+        </label>
+      </div>
       <div class="chain">
         <div class="chain-node">
           <div class="node-symbol" id="sym-proxy">&#11036;</div>
@@ -486,7 +524,7 @@ input[type=range]::-moz-range-thumb {
       <div id="digital-twin-container" style="margin-top:8px;position:relative;">
         <canvas id="digital-twin" width="260" height="260" style="border:1px solid var(--border);border-radius:4px;background:var(--surface);display:block;margin:auto"></canvas>
         <label style="position:absolute;top:6px;right:6px;font-family:var(--mono);font-size:9px;color:var(--muted);user-select:none;cursor:pointer">
-          <input type="checkbox" id="dt-debug-toggle" style="margin-right:2px;accent-color:var(--accent2)"> debug
+          <input type="checkbox" id="dt-debug-toggle" style="margin-right:2px"> debug
         </label>
       </div>
       <div class="section-label" style="margin-top:12px">Viimeisin komento</div>
@@ -500,7 +538,7 @@ input[type=range]::-moz-range-thumb {
       <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px">
         <div class="section-label" style="margin-bottom:0">Viestiloki</div>
         <label style="font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;user-select:none">
-          <input type="checkbox" id="log-debug-toggle" style="margin-right:3px;accent-color:var(--accent2)">debug
+          <input type="checkbox" id="log-debug-toggle" style="margin-right:3px">debug
         </label>
         <a id="log-download" href="/log" download style="font-family:var(--mono);font-size:9px;color:var(--muted);text-decoration:none;margin-left:auto" title="Lataa päivän session loki">lataa loki ↓</a>
       </div>
@@ -511,7 +549,7 @@ input[type=range]::-moz-range-thumb {
 
 <script>
 // ── Config ──────────────────────────────────────────
-var CP_VERSION    = '1.23.49';
+var CP_VERSION    = '1.24.0';
 document.getElementById('cp-version').textContent = 'ctl-' + CP_VERSION;
 var WS_URL        = 'ws://' + (location.host || 'localhost:3000');
 var PING_INTERVAL = 1000;
@@ -1240,6 +1278,7 @@ function wsConnect() {
 }
 
 var logDebugToggle = document.getElementById('log-debug-toggle');
+var showRttToggle  = document.getElementById('rtt-toggle');
 
 function send(cmd) {
   if (window.dtNotifyCmd) window.dtNotifyCmd(cmd);
@@ -2163,8 +2202,9 @@ function updateBanner() {
   var latencyWarn = nodeLatencyAmber('PROXY') || nodeLatencyAmber('ARDUINO');
 
   var totalRtt = state.pongs.ARDUINO.rtt;
-  var rttSuffix = (totalRtt !== null) ? '  ' + totalRtt + 'ms RTT' : '';
-  var stats = buildRttStatsLine();
+  var showRtt = showRttToggle.checked;
+  var rttSuffix = (showRtt && totalRtt !== null) ? '  ' + totalRtt + 'ms RTT' : '';
+  var stats = showRtt ? buildRttStatsLine() : '';
   var statsHtml = stats ? '<span class="rtt-stats">' + stats + '</span>' : '';
   if (arduinoS === 'ok' && !latencyWarn) {
     el.className = 'ok'; el.innerHTML = '\u2B24 YHTEYS OK' + rttSuffix + statsHtml;
@@ -2194,7 +2234,7 @@ setInterval(function() {
       document.getElementById('det-' + n.toLowerCase()).textContent = '—';
       return;
     }
-    var rtt  = rttDisplay(n);
+    var rtt  = showRttToggle.checked ? rttDisplay(n) : '';
     var age  = ageStr(state.pongs[n].time);
     var parts = [];
     if (rtt) parts.push(rtt);
